@@ -1,54 +1,79 @@
-// The push-up screen. Shown over the video when time is up, or in a tab of its own.
+// The lock screen. Exercise in the day, the evening screens from 21:00.
+// Shown over the video when time is up, or in a tab of its own.
 const $ = id => document.getElementById(id), send = (type, extra) => chrome.runtime.sendMessage({ type, ...extra });
 const NAMES = { pushup: ['push-up', 'push-ups'], lunge: ['lunge', 'lunges'], squat: ['squat', 'squats'] };
+const mins = n => `${n} minute${n === 1 ? '' : 's'}`, wait = ms => new Promise(r => setTimeout(r, ms));
 const embedded = window.top !== window;
 let st = await send('status'), extra = 0; // extra: share of a set done when earning ahead
-const due = st.due;
-let move = st.last;
+const due = st.due, night = st.phase !== 'day';
+let move = st.last, busy = () => false;
 
-const left = () => Math.max(1, Math.ceil((1 - (due ? st.done : extra)) * st.reps[move] - 1e-6));
-function show() {
-  const n = left();
-  $('title').textContent = `${n} ${NAMES[move][+(n !== 1)].replace('-', '\u2011')} ${due ? 'to keep watching' : `for ${st.minutes} minutes`}`;
-  $('skip').hidden = !st.due || !st.canSkip;
+async function win(now) {
+  st = now ?? st;
+  $('more').textContent = st.phase === 'bed' ? 'Now it’s bedtime' : due ? `${mins(st.minutes).replace(' ', ' more ')}` : `You have ${mins(Math.floor(st.left))}`;
+  $('win').hidden = false; await wait(2800);
+  if (st.phase === 'bed') location.reload(); else if (!embedded) send('back');
 }
-document.addEventListener('fresh', e => { move = e.detail; $('count').dataset.of = left(); show(); });
-document.body.dataset.ex = move;
-show(); if (embedded) send('ready');
-await import('./app.js');
-
-// The camera needs a tab of its own until it is allowed once, or where the site blocks it.
-$('go').addEventListener('click', async e => {
-  if (!embedded || document.body.dataset.mode !== 'demo') return;
-  e.stopImmediatePropagation();
-  const free = document.featurePolicy?.allowsFeature('camera') ?? true;
-  const state = await navigator.permissions.query({ name: 'camera' }).then(p => p.state, () => 'prompt');
-  if (free && state === 'granted') $('go').onclick(); else send('workout');
-}, true);
-
-document.addEventListener('rep', async e => {
-  extra += 1 / st.reps[e.detail]; st = await send('rep', { kind: e.detail }); show();
-  if (due ? st.due : extra < 1 - 1e-6) return;
-  if (document.body.dataset.mode === 'live') $('go').onclick(); // camera off
-  $('more').textContent = due ? `${st.minutes} more minutes` : `You have ${Math.floor(st.left)} minutes`;
-  $('win').hidden = false;
-  if (!embedded) setTimeout(() => send('back'), 2800);
-});
 
 /* ---------- skipping takes effort on purpose: type the sentence, no pasting ---------- */
 const same = s => s.trim().toLowerCase().replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ').replace(/\.$/, '');
 function ready() {
   const typed = same($('typed').value) === same($('phrase').textContent);
   $('really').disabled = !typed;
-  $('really').textContent = typed ? 'Skip my set' : 'Type the sentence to skip';
+  $('really').textContent = typed ? `Skip my ${night ? 'wind-down' : 'set'}` : 'Type the sentence to skip';
 }
 function leave() { $('sure').hidden = true; }
-$('skip').onclick = () => {
-  if (document.body.dataset.mode !== 'demo') $('go').onclick(); // camera off
-  $('phrase').textContent = `I choose to skip my ${NAMES[move][1]} today`;
+function skip() {
+  $('phrase').textContent = `I choose to skip my ${night ? 'wind-down' : NAMES[move][1]} today`;
+  $('stay').textContent = night ? 'No, I’ll wind down' : 'No, I’ll do my set';
   $('typed').value = ''; ready(); $('sure').hidden = false; $('typed').focus();
-};
+}
 $('typed').oninput = ready;
 for (const t of ['paste', 'drop']) $('typed').addEventListener(t, e => e.preventDefault());
 $('stay').onclick = leave;
 $('really').onclick = async () => { if ($('really').disabled) return; leave(); await send('skip'); if (!embedded) send('back'); };
+
+/* ---------- the exercise screen ---------- */
+async function exercise() {
+  const left = () => Math.max(1, Math.ceil((1 - (due ? st.done : extra)) * st.reps[move] - 1e-6));
+  function show() {
+    const n = left();
+    $('title').textContent = `${n} ${NAMES[move][+(n !== 1)].replace('-', '\u2011')} ${due ? 'to keep watching' : `for ${mins(st.minutes)}`}`;
+    $('skip').hidden = !st.due || !st.canSkip;
+  }
+  document.addEventListener('fresh', e => { move = e.detail; $('count').dataset.of = left(); show(); });
+  document.body.dataset.ex = move;
+  busy = () => document.body.dataset.mode !== 'demo' || !$('win').hidden;
+  show(); if (embedded) send('ready');
+  await import('./app.js');
+
+  // The camera needs a tab of its own until it is allowed once, or where the site blocks it.
+  $('go').addEventListener('click', async e => {
+    if (!embedded || document.body.dataset.mode !== 'demo') return;
+    e.stopImmediatePropagation();
+    const free = document.featurePolicy?.allowsFeature('camera') ?? true;
+    const state = await navigator.permissions.query({ name: 'camera' }).then(p => p.state, () => 'prompt');
+    if (free && state === 'granted') $('go').onclick(); else send('workout');
+  }, true);
+
+  document.addEventListener('rep', async e => {
+    extra += 1 / st.reps[e.detail]; st = await send('rep', { kind: e.detail }); show();
+    if (due ? st.due && !st.won : extra < 1 - 1e-6) return;
+    if (document.body.dataset.mode === 'live') $('go').onclick(); // camera off
+    win();
+  });
+  $('skip').onclick = () => {
+    if (document.body.dataset.mode !== 'demo') $('go').onclick(); // camera off
+    skip();
+  };
+}
+
+/* ---------- day turns to evening, evening to bedtime ---------- */
+const shown = st.phase;
+let phase = shown;
+chrome.storage.onChanged.addListener(c => { phase = c.bank?.newValue?.phase ?? phase; });
+setInterval(() => { if (phase !== shown && !busy()) location.reload(); }, 1000); // never in the middle of something
+
+if (night && !due && !embedded) location.replace('settings.html'); // nothing to do here, and no saving up in the evening
+else if (night) { busy = (await import('./evening.js')).evening({ st, send, mins, win, skip }); if (embedded) send('ready'); }
+else await exercise();

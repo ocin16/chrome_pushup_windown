@@ -13,11 +13,12 @@ input,select{display:block;width:100%;font:400 18px Jost,Futura,system-ui,sans-s
 .add{display:flex;align-items:flex-end;gap:8px}#add{background:var(--ink);color:var(--wall);min-height:48px}#saved{min-height:28px;margin-top:12px;font-weight:500}
 .cmp{color:var(--soft)}.bars{display:grid;grid-template-columns:repeat(7,1fr);margin-top:4px}
 .bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:190px}
-.bars span{font-weight:500;font-variant-numeric:tabular-nums}.bars i{width:24px;background:var(--bar);border-radius:4px 4px 0 0;flex:0 1 auto;max-height:134px}
+.bars span{font-weight:500;font-variant-numeric:tabular-nums}.bars i{width:24px;background:var(--bar);border-radius:4px 4px 0 0;flex:none}
 .bars b{align-self:stretch;text-align:center;border-top:1px solid #26302f55;font-weight:400;font-size:15px;padding-top:4px;flex:none}.bars .today{font-weight:500;color:var(--red)}
-#rule{font-size:24px;font-weight:500;line-height:1.2;background:var(--ink);color:var(--wall);padding:16px 20px;border-radius:14px;margin-top:4px}
+.rule{font-size:24px;font-weight:500;line-height:1.2;background:var(--ink);color:var(--wall);padding:16px 20px;border-radius:14px;margin-top:4px}
 .line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;border-bottom:1px solid #26302f22}
 .name{font-size:19px}
 .step{display:flex;align-items:center;flex:none}.step button{width:48px;min-height:48px;padding:0;font-size:28px;background:#26302f14;touch-action:manipulation;user-select:none}.step button:hover{background:#26302f2b}
 .step input{width:64px;border:0;background:none;padding:0;text-align:center;font-size:26px;font-weight:500;appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none}
 #sites{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}#sites button{border:2px solid #26302f55}#sites [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--wall)}#sites [aria-pressed=false]{color:var(--soft)}
+.next{margin-top:44px}.line b{font-size:26px;font-weight:500}#off{background:var(--ink);color:var(--wall);flex:none}#notes{margin-bottom:40px}#notes ul{margin:0;padding:0;list-style:none}#notes li{padding:12px 0;border-bottom:1px solid #26302f22;font-size:19px;overflow-wrap:anywhere}

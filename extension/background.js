@@ -18,7 +18,7 @@ function change(fn) {
   return turn(async () => {
     const { b, set } = await load(), now = Date.now(), call = await calling(now);
     const was = bank.status(b, set, now, call).locked;
-    bank.rollover(b, set, now); fn?.(b, set, now, call);
+    bank.sync(b, set, now); fn?.(b, set, now, call);
     await chrome.storage.local.set({ bank: b });
     const st = bank.status(b, set, now, call);
     badge(st); if (st.locked !== was) tell(set);
@@ -64,6 +64,7 @@ chrome.tabs.onUpdated.addListener((id, info, tab) => {
 });
 
 /* ---------- messages from the lock, the workout and the settings ---------- */
+const own = sender => !!sender.url?.startsWith(chrome.runtime.getURL(''));
 const handlers = {
   async tick(m, sender) {
     const { set } = await load();
@@ -74,6 +75,27 @@ const handlers = {
   },
   status: () => change(),
   skip: () => change(bank.skip),
+  tonight: () => change(bank.tonight),
+  calm: (m, sender) => own(sender) ? change(bank.calm) : null,
+  extend: (m, sender) => own(sender) ? change(bank.extend) : null,
+  async note(m, sender) {
+    const lines = Array.isArray(m.lines) ? m.lines.map(l => String(l).trim().slice(0, 200)).filter(Boolean) : [];
+    if (!own(sender) || !lines.length) return null;
+    return turn(async () => {
+      const { notes } = await chrome.storage.local.get('notes'), day = bank.dayKey(Date.now());
+      await chrome.storage.local.set({ notes: { day, lines: [...notes?.day === day ? notes.lines : [], ...lines].slice(-30) } });
+      return true;
+    });
+  },
+  async finish(m, sender) { // done for tonight: close the site, and the page of our own if there is one
+    if (!own(sender)) return null;
+    const { back } = await chrome.storage.session.get('back'), tab = sender.tab;
+    const ids = tab ? [tab.id] : [];
+    if (sender.frameId === 0 && back) ids.push(back);
+    await change(bank.finish);
+    if (tab && (await chrome.tabs.query({ windowId: tab.windowId })).every(t => ids.includes(t.id))) await chrome.tabs.create({ windowId: tab.windowId });
+    for (const id of ids) await chrome.tabs.remove(id).catch(() => {});
+  },
   ready(m, sender) { chrome.tabs.sendMessage(sender.tab.id, 'ready').catch(() => {}); },
   async workout(m, sender) {
     if (sender.tab) await chrome.storage.session.set({ back: sender.tab.id });
@@ -81,7 +103,7 @@ const handlers = {
     if (open) await chrome.tabs.update(open.tabId, { active: true });
     else await chrome.tabs.create({ url: 'workout.html' });
   },
-  rep: (m, sender) => sender.url?.startsWith(chrome.runtime.getURL('')) ? change((b, s, now) => bank.rep(b, s, now, m.kind)) : null,
+  rep: (m, sender) => own(sender) ? change((b, s, now) => bank.rep(b, s, now, m.kind)) : null,
   async back(m, sender) {
     const { back } = await chrome.storage.session.get('back');
     if (back) await chrome.tabs.update(back, { active: true }).catch(() => {});

@@ -4,16 +4,21 @@
 <header><h1 id="left">Settings</h1><button id="earn" class="go">Earn minutes now</button></header>
 <p id="camera" hidden>First, let Rep counter use your camera. The video never leaves this device. <button id="allow">Allow camera</button></p>
 <main>
-  <form id="settings"><h2>Settings</h2><p id="frozen" hidden>Settings open again when you have done your set.</p>
+  <form id="settings"><h2>Settings</h2><p id="frozen" hidden></p>
     <fieldset id="fields">
-      <p id="rule" aria-live="polite"></p>
+      <p class="rule" id="rule" aria-live="polite"></p>
       <h3>Watch for</h3>
       <div class="line"><span>Minutes before the lock</span><span class="step"><button type="button" data-for="minutes" data-by="-5" aria-label="5 minutes less">−</button><input id="minutes" type="number" min="1" max="120" aria-label="Minutes before the lock"><button type="button" data-for="minutes" data-by="5" aria-label="5 minutes more">+</button></span></div>
       <h3>Reps to unlock</h3><div id="moves"></div>
       <h3>On these sites</h3><div id="sites"></div>
       <div class="add"><input id="site" placeholder="Add a site, like twitch.tv" aria-label="Add a site" autocomplete="off" spellcheck="false"><button type="button" id="add">Add</button></div>
+      <h2 class="next">Evening</h2><p class="rule" id="wind"></p>
+      <div class="line"><span>Wind-down starts</span><b>21:00</b></div>
+      <div class="line"><span>Sites close</span><b>22:00</b></div>
+      <div class="line"><span>Sites open, new day</span><b>05:00</b></div>
+      <div class="line"><span id="off-text"></span><button type="button" id="off"></button></div>
     </fieldset><p id="saved" role="status"></p></form>
-  <section><h2>This week</h2>
+  <section><div id="notes" hidden><h2 id="notes-h"></h2><ul id="notes-l"></ul></div><h2>This week</h2>
     <h3>Reps: <span id="r-sum"></span></h3><p class="cmp" id="r-cmp"></p><div class="bars" id="r"></div>
     <h3>Minutes watched: <span id="w-sum"></span></h3><p class="cmp" id="w-cmp"></p><div class="bars" id="w"></div></section>
 </main>

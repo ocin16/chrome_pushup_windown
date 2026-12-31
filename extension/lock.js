@@ -15,18 +15,18 @@ globalThis.__repLock = (() => {
     const active = document.visibilityState === 'visible' ? document.hasFocus() || on : pip && on;
     const st = await send('tick', { active, playing: on });
     if (!st) return;
-    if (st.locked) lock();
+    if (st.locked) lock(st.phase);
     else if (locked() && st.won) ending ||= setTimeout(unlock, 2800); // leave time for the success screen
     else unlock();
   }
-  function lock() {
+  function lock(phase) {
     clearTimeout(ending); ending = 0;
     if (!box) {
       resume = media().filter(going); resume.forEach(v => v.pause());
       if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
       host = document.createElement('div');
       const root = host.attachShadow({ mode: 'closed' }), css = new CSSStyleSheet();
-      css.replaceSync(`dialog{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:hidden;background:#a8bcb5;outline:0}
+      css.replaceSync(`dialog{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:hidden;background:${phase === 'day' ? '#a8bcb5' : '#26302f'};outline:0}
         dialog[open]{display:grid;place-content:center}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
         button{font:500 26px/1 Futura,system-ui,sans-serif;min-height:68px;padding:0 48px;border:0;border-radius:34px;background:#c1272d;color:#fff;cursor:pointer}`);
       root.adoptedStyleSheets = [css];
@@ -38,7 +38,7 @@ globalThis.__repLock = (() => {
       box.append(frame); root.append(box);
       // A few sites refuse frames. Then the workout opens in its own tab.
       waiting = setTimeout(() => {
-        const b = document.createElement('button'); b.textContent = 'Do your set to keep watching'; b.onclick = () => send('workout');
+        const b = document.createElement('button'); b.textContent = { day: 'Do your set to keep watching', evening: 'Time to wind down', bed: 'It’s bedtime' }[phase]; b.onclick = () => send('workout');
         box?.replaceChildren(b);
       }, 4000);
     }

@@ -8,24 +8,42 @@ export const KINDS = { pushup: 'Push-ups', lunge: 'Lunges', squat: 'Squats' };
 const MAX_GAP = 12e3;          // ticks arrive every 5 s; a longer gap means nobody was watching
 const CALL_QUIET = 10 * 60e3;  // a meeting room silent for this long is treated as over
 
-export const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const MORNING = 5, EVENING = 21, BED = 22; // hours on this computer's clock
+const EXTRA = 10;              // minutes in the one extension after bedtime
+export const WIND = 2;         // minutes per wind-down
+
+// A day runs from 05:00 to 05:00, so watching after midnight belongs to the evening before.
+export const dayStart = t => { const d = new Date(t); if (d.getHours() < MORNING) d.setDate(d.getDate() - 1); return d; };
+export const dayKey = t => { const d = dayStart(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const clean = s => {
   const num = (v, d, max) => Math.min(max, Math.max(1, Math.round(+v) || d));
   const reps = {};
   for (const k in KINDS) reps[k] = num(s?.reps?.[k], DEFAULTS.reps[k], 100);
   return { reps, minutes: num(s?.minutes, DEFAULTS.minutes, 120), sites: s?.sites ?? DEFAULTS.sites };
 };
-export const newBank = () => ({ day: '', balance: 0, locked: false, done: 0, last: 'pushup', skipped: '', wonAt: 0, lastTick: 0, days: {} });
+export const newBank = () => ({ day: '', balance: 0, locked: false, done: 0, last: 'pushup', skipped: '', off: '', over: '', extended: '', phase: 'day', wonAt: 0, lastTick: 0, days: {} });
 
 const entry = (b, now) => b.days[dayKey(now)] ??= { pushup: 0, lunge: 0, squat: 0, watched: 0, skips: 0 };
 
-// Every new day starts with one free round of minutes; saved points carry over.
-export function rollover(b, set, now) {
-  if (b.day === dayKey(now)) return;
-  b.day = dayKey(now); b.balance = Math.max(b.balance, set.minutes * 60); b.locked = false; b.done = 0;
+// day: exercise. evening: wind down. bed: the sites are closed.
+export function phase(b, now) {
+  const h = new Date(now).getHours(), day = dayKey(now);
+  if (b.off === day) return 'day';
+  if (h >= BED || h < MORNING || b.over === day) return 'bed';
+  return h >= EVENING ? 'evening' : 'day';
+}
+// Brings the bank up to the present: a new day starts afresh, and the evening and bedtime set in.
+export function sync(b, set, now) {
+  const free = set.minutes * 60;
+  if (b.day !== dayKey(now)) Object.assign(b, { day: dayKey(now), balance: free, locked: false, done: 0, phase: 'day' });
+  const p = phase(b, now);
+  if (p === b.phase) return;
+  b.phase = p;
+  if (p === 'evening') b.balance = Math.min(b.balance, free);
+  if (p === 'bed') { b.balance = 0; b.locked = true; }
 }
 export function tick(b, set, now, { call = false } = {}) {
-  rollover(b, set, now);
+  sync(b, set, now);
   const gap = now - b.lastTick; b.lastTick = now;
   if (b.locked || call || gap <= 0 || gap > MAX_GAP) return;
   b.balance -= gap / 1000; entry(b, now).watched += gap / 1000;
@@ -33,21 +51,50 @@ export function tick(b, set, now, { call = false } = {}) {
 }
 export function rep(b, set, now, kind) {
   if (!KINDS[kind]) return;
-  rollover(b, set, now);
-  entry(b, now)[kind]++; b.balance += set.minutes * 60 / set.reps[kind];
-  b.last = kind;
+  sync(b, set, now);
+  entry(b, now)[kind]++; b.last = kind;
+  // Saving up is for the day. In the evening a set that was already due can still be finished.
+  if (b.phase === 'day') b.balance += set.minutes * 60 / set.reps[kind];
   // done is the share of a set, so a set can mix exercises
-  if (b.locked && (b.done += 1 / set.reps[kind]) > 1 - 1e-6) { b.locked = false; b.done = 0; b.wonAt = now; }
+  if (!b.locked || (b.done += 1 / set.reps[kind]) <= 1 - 1e-6) return;
+  b.done = 0; b.wonAt = now;
+  if (b.phase === 'evening') b.balance = set.minutes * 60;
+  if (b.phase !== 'bed') b.locked = false;
+}
+// A finished wind-down.
+export function calm(b, set, now) {
+  sync(b, set, now);
+  if (b.phase !== 'evening' || !b.locked) return;
+  b.locked = false; b.done = 0; b.balance = set.minutes * 60; b.wonAt = now;
+}
+// "Done for tonight": bedtime starts now.
+export function finish(b, set, now) {
+  sync(b, set, now);
+  if (b.phase === 'evening') { b.over = b.day; sync(b, set, now); }
+}
+// Ten more minutes after bedtime, once a night.
+export function extend(b, set, now) {
+  sync(b, set, now);
+  if (b.phase !== 'bed' || !b.locked || b.extended === b.day) return;
+  b.extended = b.day; b.locked = false; b.balance = EXTRA * 60;
+}
+// "Not tonight" can only be chosen before the evening starts, and never to get out of a set.
+const early = now => { const h = new Date(now).getHours(); return h >= MORNING && h < EVENING; };
+export function tonight(b, set, now) {
+  sync(b, set, now);
+  if (early(now) && !b.locked) b.off = b.off === b.day ? '' : b.day;
 }
 export function skip(b, set, now) {
-  rollover(b, set, now);
-  if (!b.locked || b.skipped === b.day) return;
+  sync(b, set, now);
+  if (!b.locked || b.phase === 'bed' || b.skipped === b.day) return;
   b.skipped = b.day; b.locked = false; b.done = 0; b.balance = Math.max(b.balance, set.minutes * 60); entry(b, now).skips++;
 }
 export const status = (b, set, now, call = false) => ({
   locked: b.locked && !call, due: b.locked, left: b.balance / 60, done: b.done, last: b.last,
   won: now - b.wonAt < 4000,
-  reps: set.reps, minutes: set.minutes, canSkip: b.skipped !== dayKey(now), call,
+  reps: set.reps, minutes: set.minutes, canSkip: b.phase !== 'bed' && b.skipped !== dayKey(now), call,
+  phase: b.phase, canExtend: b.extended !== dayKey(now), off: b.off === dayKey(now), early: early(now),
+  dusk: b.phase === 'bed' ? 1 : b.phase === 'evening' ? new Date(now).getMinutes() / 60 : 0, // how far the lamp has sunk
 });
 
 const ROOM = [/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/, /^https:\/\/([\w-]+\.)*zoom\.us\/wc\//, /^https:\/\/meet\.jit\.si\/./, /^https:\/\/whereby\.com\/./];

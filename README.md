@@ -1,11 +1,22 @@
 # Rep counter
 
-A browser extension that locks chosen sites after a set number of minutes, until you do a set of push-ups, lunges or squats in front of the camera. Works in Helium, Chrome and other Chromium browsers.
+A browser extension that locks chosen sites after a set number of minutes, until you do a set of push-ups, lunges or squats in front of the camera. In the evening it helps you wind down instead. Works in Helium, Chrome and other Chromium browsers.
 
 - Pick the exercise on the lock screen. Set the minutes, reps and sites in Settings.
 - Settings also shows reps and minutes watched per week.
 - It does not lock during video calls in the browser.
 - The camera picture is processed on your computer and never sent anywhere.
+
+## The day
+
+| Time | What happens |
+|---|---|
+| 05:00 | A new day: fresh minutes and one new skip. Saved minutes are cleared |
+| Daytime | When the minutes are used up, a set of exercise earns more |
+| 21:00 | Two minutes of breathing (4 seconds in, 6 out), gentle stretching or writing down tomorrow's tasks earns more. "Done for tonight" closes the site |
+| 22:00 | The sites stay closed until 05:00, with one ten-minute extension |
+
+"Not tonight" in Settings turns the evening off for one night, if chosen before 21:00. Settings are locked from 21:00 to 05:00. Notes for tomorrow stay on your computer.
 
 ## Install
 
@@ -26,7 +37,8 @@ The counter also runs as a page of its own: `npm start`, then open http://localh
 |---|---|
 | `counter.js` | Counts reps from body positions |
 | `app.js`, `index.html`, `style.css` | Workout screen |
-| `extension/bank.js` | Rules for minutes, reps, locking and calls |
+| `extension/bank.js` | Rules for minutes, reps, locking, evenings and calls |
+| `extension/evening.js` | Wind-down and bedtime screens |
 | `extension/` | The rest of the extension |
 | `vendor/` | MediaPipe pose tracking and its model |
 
