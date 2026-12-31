@@ -47,3 +47,21 @@ test('a short tracking dropout keeps the count', () => {
   const p = player('squat'); p.still(4); p.reps(2); p.play(2, () => undefined); p.still(1); p.reps(2); p.still(1);
   assert.equal(p.c.count, 4);
 });
+test('tracked: true once every needed point is seen, whatever the position, and steady through flicker', () => {
+  const hide = (lm, ...ids) => lm.map((p, i) => ids.includes(i) ? { ...p, visibility: 0.1 } : p);
+  for (const [ex, need, spare] of [['pushup', [11, 12, 15, 16], [25, 26, 27, 28]], ['squat', [11, 12, 23, 24, 25, 26], [15, 16]], ['lunge', [11, 12, 23, 24, 25, 26], [15, 16]]]) {
+    const see = (lm, t = 1000) => { const c = new RepCounter(ex); c.update(lm, 0.75, t); return c.tracked; };
+    assert.equal(see(demoPose(ex, 0)), true, ex); assert.equal(see(hide(demoPose(ex, 0), ...spare)), true, ex); assert.equal(see(undefined), false);
+    for (const i of need) assert.equal(see(hide(demoPose(ex, 0), i)), false, `${ex} ${i}`);
+  }
+  const c = new RepCounter('pushup'); c.update(demoPose('squat', 0), 0.75, 1000); assert.equal(c.ok, false); assert.equal(c.tracked, true);
+  c.update(undefined, 0.75, 1200); assert.equal(c.tracked, true); c.update(undefined, 0.75, 1400); assert.equal(c.tracked, false);
+  c.update(demoPose('pushup', 0), 0.75, 1433); assert.equal(c.tracked, true);
+});
+test('holding still for one second starts the set, and a short stop on the way into position does no harm', () => {
+  for (const ex of ['pushup', 'squat', 'lunge']) {
+    const p = player(ex); p.still(0.8); assert.equal(p.c.phase, 'position', ex); p.still(0.4); assert.equal(p.c.phase, 'counting', ex);
+    const q = player(ex); q.play(1.2, () => demoPose(ex, 0.35)); q.play(0.6, s => demoPose(ex, 0.35 * (1 - s / 0.6))); q.still(1.5); q.reps(10); q.still(1);
+    assert.equal(q.c.count, 10, ex);
+  }
+});

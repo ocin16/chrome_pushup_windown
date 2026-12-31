@@ -13,11 +13,13 @@ export const EXERCISES = {
 };
 // How much of a full-depth rep is needed before it counts.
 const NEED = 0.7;
-const UP = 0.25, HOLD_MS = 3000, LOST_MS = 1200;
+export const HOLD_MS = 1000; // must stay above the 900 ms that the start height is taken from
+const UP = 0.25, LOST_MS = 1200, FLICKER_MS = 300;
 
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const vis = p => p?.visibility ?? 1;
 
+// seen: every point this exercise needs is visible. ok: seen, and in the right position.
 // lm: landmarks with x and y from 0 to 1; aspect: frame width / height.
 export function measure(ex, lm, aspect) {
   if (!lm || lm.length < 29) return { ok: false, why: 'Step into the picture' };
@@ -30,15 +32,15 @@ export function measure(ex, lm, aspect) {
   if (ex === 'pushup') {
     if (Math.min(vis(lm[15]), vis(lm[16])) < 0.4) return { ok: false, why: 'I can’t see both hands' };
     const hipsSeen = Math.min(vis(lm[23]), vis(lm[24])) > 0.3;
-    if (hipsSeen && torso > 1.1) return { ok: false, why: 'Get into push-up position' };
-    return { ok: true, width, body: sh.y, anchor: mid(p[15], p[16]).y };
+    if (hipsSeen && torso > 1.1) return { ok: false, seen: true, why: 'Get into push-up position' };
+    return { ok: true, seen: true, width, body: sh.y, anchor: mid(p[15], p[16]).y };
   }
   if (Math.min(vis(lm[23]), vis(lm[24]), vis(lm[25]), vis(lm[26])) < 0.4 ||
       Math.max(vis(lm[27]), vis(lm[28])) < 0.4)
     return { ok: false, why: 'Step back so I can see your feet' };
-  if (torso < 0.5) return { ok: false, why: 'Stand facing the camera' };
+  if (torso < 0.5) return { ok: false, seen: true, why: 'Stand facing the camera' };
   // In a lunge the front knee stays high while the back knee drops to the floor.
-  return { ok: true, width, body: hip.y, anchor: mid(p[27], p[28]).y,
+  return { ok: true, seen: true, width, body: hip.y, anchor: mid(p[27], p[28]).y,
            front: p[25].y < p[26].y ? 'left' : 'right' };
 }
 
@@ -47,7 +49,7 @@ export class RepCounter {
 
   reset() {
     Object.assign(this, { phase: 'position', reps: [], hint: '', top: 0, depth: 0, width: 0,
-      signal: null, last: null, samples: [], stage: 'up', peak: 0, startedAt: 0, lastSeen: 0, votes: 0 });
+      signal: null, last: null, samples: [], stage: 'up', peak: 0, startedAt: 0, lastSeen: 0, votes: 0, tracked: false, trackedAt: -1e9 });
   }
   get count() { return this.reps.length; }
   get need() { return NEED; }
@@ -56,6 +58,8 @@ export class RepCounter {
   update(lm, aspect, now) {
     const m = measure(this.ex, lm, aspect);
     this.ok = m.ok;
+    if (m.seen) this.trackedAt = now;
+    this.tracked = now - this.trackedAt < FLICKER_MS; // green at once, red only after a real loss
     if (!m.ok) {
       this.hint = m.why; this.target = null;
       if (now - this.lastSeen > (this.phase === 'counting' ? LOST_MS : 400)) {
@@ -102,7 +106,7 @@ export class RepCounter {
     return 'rep';
   }
 
-  // Hold the start position still for three seconds: that height becomes the top of a rep.
+  // Hold the start position still for a second: that height becomes the top of a rep.
   #calibrate(now) {
     const s = this.samples;
     s.push({ t: now, v: this.signal });

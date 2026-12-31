@@ -1,4 +1,4 @@
-import { EXERCISES, RepCounter, demoPose } from './counter.js';
+import { EXERCISES, HOLD_MS, RepCounter, demoPose } from './counter.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -121,7 +121,7 @@ async function awake() { try { lock = await navigator.wakeLock?.request('screen'
 document.addEventListener('visibilitychange', () => { if (!document.hidden && mode === 'live') awake(); });
 
 /* ---------- drawing ---------- */
-const INK = '#26302f', WHITE = '#ffffff', RED = '#ff5a52';
+const INK = '#26302f', WHITE = '#ffffff', RED = '#ff5a52', GREEN = '#2fbf6b';
 function draw(aspect, mirror) {
   const dpr = Math.min(2, devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
@@ -133,7 +133,7 @@ function draw(aspect, mirror) {
   }
   if (!landmarks) return;
   const px = p => [x0 + (mirror ? 1 - p.x : p.x) * w, y0 + p.y * h], seen = p => (p.visibility ?? 1) > 0.4;
-  const main = !live ? INK : counter.ok ? WHITE : RED, size = Math.max(3, h / (live ? 100 : 60));
+  const main = !live ? INK : counter.tracked ? WHITE : RED, size = Math.max(3, h / (live ? 100 : 60));
   const line = (a, b, wd, c, al) => { ctx.globalAlpha = al; ctx.strokeStyle = c; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.globalAlpha = 1; };
   ctx.lineCap = 'round';
   if (counter.phase === 'counting' && counter.target) { // height to reach for the rep to count
@@ -150,7 +150,7 @@ function draw(aspect, mirror) {
   if (live) { ctx.strokeStyle = main; ctx.lineWidth = size; ctx.stroke(); } else { ctx.fillStyle = INK; ctx.fill(); }
   for (const i of JOINTS) if (seen(landmarks[i])) {
     ctx.beginPath(); ctx.arc(...px(landmarks[i]), size * (live ? 1.3 : 0.75), 0, 7);
-    ctx.fillStyle = live ? '#c1272d' : WHITE; ctx.fill();
+    ctx.fillStyle = !live ? WHITE : counter.tracked ? GREEN : '#c1272d'; ctx.fill();
     if (live) { ctx.lineWidth = 2; ctx.strokeStyle = WHITE; ctx.stroke(); }
   }
 }
@@ -180,7 +180,7 @@ function frame(now) {
       }
     }
     text = counter.hint;
-    if (counter.phase === 'position' && counter.ok && counter.left < 3000) {
+    if (counter.phase === 'position' && counter.ok && counter.left < HOLD_MS) {
       const s = Math.ceil(counter.left / 1000); text = `Hold still: ${s}`;
       if (s < 3 && s > 0 && s !== lastTick) beep(440, 70);
       lastTick = s;
