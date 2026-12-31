@@ -1,8 +1,10 @@
 # Rep counter
 
-A browser extension that locks chosen sites after a set number of minutes, until you do a set of push-ups, lunges or squats in front of the camera. In the evening it helps you wind down instead. Works in Helium, Chrome and other Chromium browsers.
+A browser extension that locks chosen sites after a set number of minutes, until you do a set of exercises in front of the camera. In the evening it helps you wind down instead. Works in Helium, Chrome and other Chromium browsers.
 
-- Pick the exercise on the lock screen. Set the minutes, reps and sites in Settings.
+- Every unlock brings the next exercise: push-ups, lunges, squats, hip thrusts, pull-ups, then push-ups again. You can still pick another one on the lock screen.
+- For hip thrusts, turn your side to the camera. For the others, face it.
+- Set the minutes, reps and sites in Settings.
 - Settings also shows reps and minutes watched per week.
 - It does not lock during video calls in the browser.
 - The camera picture is processed on your computer and never sent anywhere.

@@ -1,10 +1,11 @@
 // The rules: how points are earned, spent and when sites lock. No browser calls here.
 // The balance is watching time, in seconds.
 export const DEFAULTS = {
-  reps: { pushup: 10, lunge: 10, squat: 15 }, minutes: 10,
+  reps: { pushup: 10, lunge: 10, squat: 15, hipthrust: 15, pullup: 5 }, minutes: 10,
   sites: ['youtube.com', 'netflix.com', 'instagram.com', 'facebook.com', 'tiktok.com', 'reddit.com', 'x.com'],
 };
-export const KINDS = { pushup: 'Push-ups', lunge: 'Lunges', squat: 'Squats' };
+export const KINDS = { pushup: 'Push-ups', lunge: 'Lunges', squat: 'Squats', hipthrust: 'Hip thrusts', pullup: 'Pull-ups' };
+const ORDER = Object.keys(KINDS); // every finished set moves on to the next exercise, then back to the first
 const MAX_GAP = 12e3;          // ticks arrive every 5 s; a longer gap means nobody was watching
 const CALL_QUIET = 10 * 60e3;  // a meeting room silent for this long is treated as over
 
@@ -21,9 +22,9 @@ export const clean = s => {
   for (const k in KINDS) reps[k] = num(s?.reps?.[k], DEFAULTS.reps[k], 100);
   return { reps, minutes: num(s?.minutes, DEFAULTS.minutes, 120), sites: s?.sites ?? DEFAULTS.sites };
 };
-export const newBank = () => ({ day: '', balance: 0, locked: false, done: 0, last: 'pushup', skipped: '', off: '', over: '', extended: '', phase: 'day', wonAt: 0, lastTick: 0, days: {} });
+export const newBank = () => ({ day: '', balance: 0, locked: false, done: 0, turn: 0, ahead: 0, skipped: '', off: '', over: '', extended: '', phase: 'day', wonAt: 0, lastTick: 0, days: {} });
 
-const entry = (b, now) => b.days[dayKey(now)] ??= { pushup: 0, lunge: 0, squat: 0, watched: 0, skips: 0 };
+const entry = (b, now) => b.days[dayKey(now)] ??= { watched: 0, skips: 0 };
 
 // day: exercise. evening: wind down. bed: the sites are closed.
 export function phase(b, now) {
@@ -52,14 +53,16 @@ export function tick(b, set, now, { call = false } = {}) {
 export function rep(b, set, now, kind) {
   if (!Object.hasOwn(KINDS, kind)) return;
   sync(b, set, now);
-  entry(b, now)[kind]++; b.last = kind;
+  const e = entry(b, now), share = 1 / set.reps[kind]; e[kind] = (e[kind] ?? 0) + 1;
   // Saving up is for the day. In the evening a set that was already due can still be finished.
-  if (b.phase === 'day') b.balance += set.minutes * 60 / set.reps[kind];
+  if (b.phase === 'day') b.balance += set.minutes * 60 * share;
+  if (!b.locked && (b.ahead += share) > 1 - 1e-6) { b.ahead = 0; b.turn = (b.turn + 1) % ORDER.length; }
   // done is the share of a set, so a set can mix exercises
-  if (!b.locked || (b.done += 1 / set.reps[kind]) <= 1 - 1e-6) return;
+  if (!b.locked || (b.done += share) <= 1 - 1e-6) return;
   b.done = 0; b.wonAt = now;
   if (b.phase === 'evening') b.balance = set.minutes * 60;
   if (b.phase !== 'bed') b.locked = false;
+  b.turn = (b.turn + 1) % ORDER.length;
 }
 // A finished wind-down.
 export function calm(b, set, now) {
@@ -90,7 +93,7 @@ export function skip(b, set, now) {
   b.skipped = b.day; b.locked = false; b.done = 0; b.balance = Math.max(b.balance, set.minutes * 60); entry(b, now).skips++;
 }
 export const status = (b, set, now, call = false) => ({
-  locked: b.locked && !call, due: b.locked, left: b.balance / 60, done: b.done, last: b.last,
+  locked: b.locked && !call, due: b.locked, left: b.balance / 60, done: b.done, next: ORDER[b.turn] ?? ORDER[0],
   won: now - b.wonAt < 4000,
   reps: set.reps, minutes: set.minutes, canSkip: b.phase !== 'bed' && b.skipped !== dayKey(now), call,
   phase: b.phase, canExtend: b.extended !== dayKey(now), off: b.off === dayKey(now), early: early(now),

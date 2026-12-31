@@ -2,7 +2,7 @@
 // Shown over the video when time is up, or in a tab of its own.
 import { clean, watched } from './bank.js';
 const $ = id => document.getElementById(id), send = (type, extra) => chrome.runtime.sendMessage({ type, ...extra });
-const NAMES = { pushup: ['push-up', 'push-ups'], lunge: ['lunge', 'lunges'], squat: ['squat', 'squats'] };
+const NAMES = { pushup: ['push-up', 'push-ups'], lunge: ['lunge', 'lunges'], squat: ['squat', 'squats'], hipthrust: ['hip thrust', 'hip thrusts'], pullup: ['pull-up', 'pull-ups'] };
 const mins = n => `${n} minute${n === 1 ? '' : 's'}`, wait = ms => new Promise(r => setTimeout(r, ms));
 const embedded = window.top !== window;
 let st = await send('status');
@@ -14,7 +14,7 @@ if (embedded) {
 }
 let extra = 0; // extra: share of a set done when earning ahead
 const due = st.due, night = st.phase !== 'day';
-let move = st.last, busy = () => false;
+let move = st.next, busy = () => false;
 
 async function win(now) {
   st = now ?? st;

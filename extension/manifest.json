@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Rep counter",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "minimum_chrome_version": "120",
-  "description": "Earn your screen time. Do push-ups in front of the camera to unlock the sites you choose, and wind down in the evening.",
+  "description": "Earn your screen time. Exercise in front of the camera to unlock the sites you choose, and wind down in the evening.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7GNb5WyCKQCnFCtrcwpsuk3J0NVGVXxU+WQ4xtcr1voX2VHi70Uehm7107iXGwSYo2qX1fNQbvfZbDPU9Y0M5YfAieAdN2JNi7HGmd7t5L1j0834vWIjpuedOGjFq+H8Sz4ZPnAPAYA1Vf2698kRHrqPBriUGeNksFN2GzgncDZ0w0eyWOrRvMZ9sfLHtHsNzy8fWvUJtsHQ5IseckyfEGlzx0W1piwPtJEBJuhHsTIs7GIieVNnHaVFX4yoZUmy5Bt4h19o5RBPwCDW+Pde4n7My3eqbhY8a1wreP+fL/lIBKpHkGshVzhKFlDGs0BjBxnZDfcWxG3FuVy26ELC3wIDAQAB",
   "icons": {
     "16": "icons/16.png",

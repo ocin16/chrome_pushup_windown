@@ -1,4 +1,4 @@
-import { EXERCISES, HOLD_MS, RepCounter, demoPose } from './counter.js';
+import { EXERCISES, HOLD_MS, RepCounter, demoPose, measure } from './counter.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -13,14 +13,14 @@ const only = document.body.dataset.ex; // set by the extension: the exercise to 
 let ex = only || store.get('ex', 'pushup'), sets = store.get('sets', []);
 if (!EXERCISES[ex]) ex = 'pushup';
 let mode = 'demo';            // demo | loading | live
-let message = '', mirrored = true, stream = null, landmarker = null, landmarks = null, lastFrame = -1, run = 0;
+let message = EXERCISES[ex].tip ?? '', mirrored = true, stream = null, landmarker = null, landmarks = null, lastFrame = -1, run = 0;
 let counter, demoStart, lastTick = 0, lock = null, audio;
 
 /* ---------- controls: three exercises and one button ---------- */
 $('tabs').innerHTML = Object.entries(EXERCISES).map(([k, e]) => `<button data-ex="${k}">${e.name}</button>`).join('');
 $('tabs').onclick = e => {
   const k = e.target.dataset.ex; if (!k || k === ex) return;
-  saveSet(); ex = k; store.set('ex', k); if (mode === 'demo') message = ''; fresh();
+  saveSet(); ex = k; store.set('ex', k); if (mode === 'demo') message = EXERCISES[k].tip ?? ''; fresh();
 };
 $('go').onclick = () => {
   if (mode === 'demo') return start();
@@ -136,6 +136,9 @@ function draw(aspect, mirror) {
   const main = !live ? INK : counter.tracked ? WHITE : RED, size = Math.max(3, h / (live ? 100 : 60));
   const line = (a, b, wd, c, al) => { ctx.globalAlpha = al; ctx.strokeStyle = c; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.globalAlpha = 1; };
   ctx.lineCap = 'round';
+  if (!live && ex === 'pullup') { const y = px(landmarks[15])[1]; line([x0 + w * 0.2, y], [x0 + w * 0.8, y], size * 1.2, '#a5794a', 1); }
+  if (!live && ex === 'hipthrust') { const [x, y] = px(landmarks[11]), u = h * 0.27; ctx.fillStyle = '#41668a'; ctx.beginPath(); ctx.roundRect(x - u * 0.3, y + size, u * 0.5, u * 0.14, size); ctx.fill(); // the bench
+    for (const at of [-0.22, 0.12]) line([x + u * at, y + size + u * 0.14], [x + u * at, y + u * 0.8], size * 0.8, '#a5794a', 1); }
   if (counter.phase === 'counting' && counter.target) { // height to reach for the rep to count
     const y = y0 + counter.target * h; ctx.setLineDash([2, 12]);
     if (live) line([x0 + 12, y], [x0 + w - 12, y], 7, INK, 0.5);
@@ -163,7 +166,7 @@ function frame(now) {
   if (mode !== 'live') {
     const t = Math.max(0, now - demoStart - 500), T = 2600;
     const d = calm.matches ? 0.5 : (1 - Math.cos(t / T * 2 * Math.PI)) / 2;
-    if (counter.phase === 'position') { counter.phase = 'counting'; counter.top = counter.top0 = ex === 'pushup' ? 1.4 : 2.3; }
+    if (counter.phase === 'position') { const m = measure(ex, demoPose(ex, 0, 'left', aspect), aspect); counter.phase = 'counting'; counter.top = counter.top0 = (m.anchor - m.body) / m.width; counter.grip = m.grip; }
     if (counter.count >= 10) fresh();
     landmarks = demoPose(ex, d, Math.floor(t / T) % 2 ? 'right' : 'left', aspect);
     if (counter.update(landmarks, aspect, now) === 'rep' && !only) $('count').textContent = counter.count;

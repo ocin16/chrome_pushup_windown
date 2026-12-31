@@ -28,7 +28,7 @@ async function save() {
 }
 function rule() {
   const a = Object.entries(KINDS).map(([k, v]) => `${set.reps[k]} ${set.reps[k] === 1 ? v.toLowerCase().slice(0, -1) : v.toLowerCase()}`);
-  $('rule').textContent = `Every ${set.minutes === 1 ? 'minute' : set.minutes + ' minutes'}: ${a[0]}, ${a[1]} or ${a[2]}`;
+  $('rule').textContent = `Every ${set.minutes === 1 ? 'minute' : set.minutes + ' minutes'}, one after the other: ${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
   $('wind').textContent = `From 21:00: wind down for ${WIND} minutes, every ${set.minutes === 1 ? 'minute' : set.minutes + ' minutes'}`;
 }
 $('moves').innerHTML = Object.entries(KINDS).map(([k, name]) => `<div class="line"><span class="name">${name}</span>
