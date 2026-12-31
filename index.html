@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rep counter</title>
+<meta name="claude:search" content="A simple camera rep counter for push-ups, lunges and squats. You pick an exercise, press Start, face the camera and hold still for three seconds, and the page counts each rep while drawing the joints it tracks as a stick figure. Danish design look: pale walls, oak floor, a blue pendant lamp and one red button. Also a workout tracker or fitness pose tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header>
+  <h1>Rep counter</h1>
+  <div id="tabs" role="group" aria-label="Exercise"></div>
+</header>
+<section id="stage" aria-label="What the camera sees">
+  <svg id="room" viewBox="228 200 1120 830" aria-hidden="true">
+    <defs><clipPath id="c1"><path d="M238 846C330 806 430 736 548 714Q788 706 1028 714C1146 736 1246 806 1338 846Q788 864 238 846Z"/></clipPath><clipPath id="c2"><path d="M612 850C584 880 565 925 558 970Q788 984 1018 970C1011 925 992 880 964 850Z"/></clipPath><clipPath id="c3"><path d="M714 446Q714 433 728 433H848Q862 433 862 446L864 560Q866 580 872 594H704Q710 580 712 560Z"/></clipPath></defs>
+    <path d="M788 200V436" stroke="#26302f" stroke-width="9"/>
+    <path d="M640 640V716M936 640V716" stroke="#a5794a" stroke-width="9"/>
+    <path d="M458 594H1118C1012 604 960 642 914 718H662C616 642 564 604 458 594Z" fill="#f7e6bd"/>
+    <path d="M700 598H876Q864 634 788 634T700 598Z" fill="#fff6da"/>
+    <path d="M713 604L709 716M1004 618Q1022 650 1022 718M572 618Q554 650 554 718" fill="none" stroke="#a5794a" stroke-width="9"/>
+    <path d="M456 592Q788 584 1120 592Q788 606 456 592Z" fill="#41668a"/>
+    <g clip-path="url(#c3)"><path d="M700 430H880V600H700Z" fill="#2b4864"/><path d="M800 430H880V600H800Z" fill="#213a52"/></g>
+    <path d="M660 966H916L908 1016Q788 1026 668 1016Z" fill="#f9dd95"/>
+    <g clip-path="url(#c2)"><path d="M550 840H1030V990H550Z" fill="#6b8fae"/><path d="M850 840Q900 900 900 990H1030V840Z" fill="#587c9b"/><path d="M550 840H1030V868H550Z" fill="#2b4864" opacity=".45"/></g>
+    <g clip-path="url(#c1)"><path d="M230 700H1346V870H230Z" fill="#41668a"/><path d="M860 700Q1010 770 1050 870H1346V700Z" fill="#365877"/></g>
+  </svg>
+  <canvas id="view"></canvas>
+  <video id="video" playsinline muted></video>
+  <output id="count" aria-live="polite">0</output>
+</section>
+<footer>
+  <p id="hint" role="status"></p>
+  <button id="go">Start</button>
+  <p id="today"></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body></html>

@@ -1,0 +1,26 @@
+:root{--wall:#f5f5f1;--sage:#a8bcb5;--oak:#d3ab7e;--ink:#26302f;--red:#c1272d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--ink);color-scheme:light;font:400 17px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+header,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 32px;padding:18px clamp(16px,3vw,44px)}
+h1{font-size:32px;font-weight:500;line-height:1.05;margin:0}
+button{font:500 19px/1 Jost,Futura,"Century Gothic",system-ui,sans-serif;cursor:pointer;border:0;color:inherit;background:none;min-height:48px;padding:0 20px;border-radius:24px}
+#tabs{display:flex;margin-right:-8px}
+#tabs [aria-pressed=true]{background:var(--ink);color:var(--wall)}
+#tabs button:not([aria-pressed=true]):hover{background:#26302f14}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+#stage{position:relative;flex:1 1 0;min-height:340px;overflow:hidden;background:linear-gradient(var(--sage) 72%,#c0976a 72%,var(--oak) 72.6%)}
+#stage.live{background:var(--ink)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#room{position:absolute;top:0;right:9%;height:25%}
+.live #room{display:none}
+video{position:absolute;width:2px;height:2px;opacity:.01;left:0;top:0;pointer-events:none}
+#count{position:absolute;left:clamp(16px,3vw,44px);top:0;font-size:clamp(100px,min(38vh,25vw),440px);font-weight:500;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.live #count{color:#fff;text-shadow:0 2px 18px #26302fcc}
+#hint{flex:1 1 300px;margin:0;max-width:62ch}
+.live~footer #hint{font-size:clamp(30px,5.5vh,56px);font-weight:500;line-height:1.1}
+#go{background:var(--red);color:#fff;font-size:24px;min-height:64px;padding:0 52px;border-radius:32px}
+#go:hover{background:#a61f25}
+#today{flex:1 0 100%;margin:0;color:#4d5957}
+@media(max-width:600px){#tabs{width:100%;margin:0}#tabs button{flex:1;padding:0 8px}#go{width:100%}#room{height:17%;right:5%}#hint{flex-basis:100%}}
+#hint:empty{display:none}#hint:empty+#go{margin:auto}

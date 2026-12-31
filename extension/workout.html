@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Time to move</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="ext.css"><link rel="stylesheet" href="style.css">
+<style>[hidden]{display:none!important}h1{font-size:clamp(30px,4.2vw,56px)}header{gap:8px 16px}#skip{font-size:17px;text-decoration:underline}
+#count[data-of]:not(:empty)::after{content:"/" attr(data-of);font-size:.3em;letter-spacing:0;margin-left:.15em}
+footer{position:relative}[data-mode=live] #skip{display:none}@media(min-width:601px){#hint:empty~#skip{position:absolute;right:clamp(16px,3vw,44px)}}
+#sure{position:fixed;inset:0;overflow:auto;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:var(--wall)}
+#sure h2{font-size:clamp(34px,5vw,60px);font-weight:500;line-height:1.05;margin:0}#sure p{margin:0;max-width:46ch}#phrase{font-size:24px;font-weight:500;user-select:none;-webkit-user-select:none}
+#sure input{width:min(460px,100%);min-height:56px;border:2px solid var(--ink);border-radius:14px;padding:0 16px;font:400 20px Jost,system-ui,sans-serif;text-align:center;color:inherit;background:#fff}
+#stay{background:var(--red);color:#fff;font-size:24px;min-height:64px;padding:0 44px;border-radius:32px}#stay:hover{background:#a61f25}#really{text-decoration:underline}#really:disabled{text-decoration:none;color:#4d5957;cursor:default}
+#win{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:linear-gradient(var(--sage) 84%,#c0976a 84%,var(--oak) 84.6%)}
+#win p{margin:0;font-size:clamp(22px,3vw,34px)}#win strong{font-size:clamp(64px,13vw,170px);font-weight:500;line-height:1}</style></head><body>
+<header><h1 id="title"></h1><div id="tabs" role="group" aria-label="Exercise"></div></header>
+<section id="stage" aria-label="What the camera sees">
+<!--ROOM-->
+<canvas id="view"></canvas><video id="video" playsinline muted></video><output id="count" aria-live="polite"></output></section>
+<footer><p id="hint" role="status"></p><button id="go">Start</button><button id="skip" hidden>Skip once today</button></footer>
+<section id="sure" role="dialog" aria-labelledby="sure-h" hidden><h2 id="sure-h">Do you really want to skip?</h2>
+<p>You get one skip a day. To use it, type this sentence:</p><p id="phrase"></p>
+<input id="typed" aria-label="Type the sentence" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button id="stay">No, I’ll do my set</button><button id="really" disabled></button></section>
+<section id="win" role="status" hidden><strong>Well done</strong><p id="more"></p></section>
+<script type="module" src="workout.js"></script></body></html>
