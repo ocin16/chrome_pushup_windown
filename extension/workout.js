@@ -1,10 +1,18 @@
 // The lock screen. Exercise in the day, the evening screens from 21:00.
 // Shown over the video when time is up, or in a tab of its own.
+import { clean, watched } from './bank.js';
 const $ = id => document.getElementById(id), send = (type, extra) => chrome.runtime.sendMessage({ type, ...extra });
 const NAMES = { pushup: ['push-up', 'push-ups'], lunge: ['lunge', 'lunges'], squat: ['squat', 'squats'] };
 const mins = n => `${n} minute${n === 1 ? '' : 's'}`, wait = ms => new Promise(r => setTimeout(r, ms));
 const embedded = window.top !== window;
-let st = await send('status'), extra = 0; // extra: share of a set done when earning ahead
+let st = await send('status');
+// Another website could put this page in a frame and trick you into starting the camera.
+// So in a frame it only works directly on a chosen site, while a set or wind-down is due.
+if (embedded) {
+  const { sites } = clean((await chrome.storage.local.get('settings')).settings), above = location.ancestorOrigins;
+  if (above.length !== 1 || !watched(above[0], sites) || !st?.due) { document.body.replaceChildren(); await new Promise(() => {}); }
+}
+let extra = 0; // extra: share of a set done when earning ahead
 const due = st.due, night = st.phase !== 'day';
 let move = st.last, busy = () => false;
 

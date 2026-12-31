@@ -50,7 +50,7 @@ export function tick(b, set, now, { call = false } = {}) {
   if (b.balance <= 0) { b.balance = 0; b.locked = true; b.done = 0; }
 }
 export function rep(b, set, now, kind) {
-  if (!KINDS[kind]) return;
+  if (!Object.hasOwn(KINDS, kind)) return;
   sync(b, set, now);
   entry(b, now)[kind]++; b.last = kind;
   // Saving up is for the day. In the evening a set that was already due can still be finished.
@@ -116,6 +116,6 @@ export function inCall(tab, seen, now) {
   return !!tab.audible || now - Math.max(seen?.off ?? 0, seen?.opened ?? 0) < CALL_QUIET;
 }
 export function host(text) {
-  try { const h = new URL(/^\w+:\/\//.test(text.trim()) ? text.trim() : 'https://' + text.trim()).hostname.replace(/^www\./, ''); return /^([a-z0-9-]+\.)+[a-z0-9-]{2,}$/.test(h) ? h : null; } catch { return null; }
+  try { const h = new URL(/^\w+:\/\//.test(text.trim()) ? text.trim() : 'https://' + text.trim()).hostname.replace(/^www\./, '').replace(/\.$/, ''); return /^([a-z0-9-]+\.)+[a-z0-9-]{2,}$/.test(h) ? h : null; } catch { return null; }
 }
 export const watched = (url, sites) => { const h = host(url ?? ''); return !!h && sites.some(s => h === s || h.endsWith('.' + s)); };

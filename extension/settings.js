@@ -7,7 +7,7 @@ const week = off => Array.from({ length: 7 }, (_, i) => {
   const d = dayStart(Date.now()); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 - off * 7 + i);
   const e = days[dayKey(d)] ?? {};
   return { name: d.toLocaleDateString('en-GB', { weekday: 'short' }), today: dayKey(d) === dayKey(Date.now()),
-    r: Object.keys(KINDS).reduce((s, k) => s + (e[k] ?? 0), 0), w: Math.round((e.watched ?? 0) / 60) };
+    r: Object.keys(KINDS).reduce((s, k) => s + (Number(e[k]) || 0), 0), w: Math.round((Number(e.watched) || 0) / 60) };
 });
 function draw() {
   const a = week(0), b = week(1);

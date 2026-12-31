@@ -74,8 +74,8 @@ const handlers = {
     return { watched: true, ...await change(active ? (b, s, now, call) => bank.tick(b, s, now, { call }) : null) };
   },
   status: () => change(),
-  skip: () => change(bank.skip),
-  tonight: () => change(bank.tonight),
+  skip: (m, sender) => own(sender) ? change(bank.skip) : null,
+  tonight: (m, sender) => own(sender) ? change(bank.tonight) : null,
   calm: (m, sender) => own(sender) ? change(bank.calm) : null,
   extend: (m, sender) => own(sender) ? change(bank.extend) : null,
   async note(m, sender) {
@@ -105,11 +105,12 @@ const handlers = {
   },
   rep: (m, sender) => own(sender) ? change((b, s, now) => bank.rep(b, s, now, m.kind)) : null,
   async back(m, sender) {
+    if (!own(sender)) return null;
     const { back } = await chrome.storage.session.get('back');
     if (back) await chrome.tabs.update(back, { active: true }).catch(() => {});
     if (sender.tab) chrome.tabs.remove(sender.tab.id);
   },
-  async settings() { await turn(register); const st = await change(); await tell((await load()).set); return st; },
+  async settings(m, sender) { if (!own(sender)) return null; await turn(register); const st = await change(); await tell((await load()).set); return st; },
 };
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!Object.hasOwn(handlers, m?.type)) return;

@@ -109,3 +109,9 @@ test('a notification sound is not a call, talking is', () => {
   assert.ok(k.inCall(on, k.sound({}, true, T), T + 16e3));
   const meet = { url: 'https://meet.google.com/abc-defg-hij' }; assert.ok(k.inCall(meet, { off: T }, T + 5e5)); assert.ok(!k.inCall(meet, { off: T }, T + 7e5));
 });
+test('an extra dot in the address is still the same site', () => {
+  assert.ok(k.watched('https://www.youtube.com./watch', ['youtube.com'])); assert.ok(!k.watched('https://youtube.com.evil.io./', ['youtube.com']));
+});
+test('unknown exercises are ignored', () => {
+  for (const kind of ['__proto__', 'constructor', 'toString', 'plank', null]) { const b = k.newBank(); k.rep(b, set, T, kind); assert.equal(b.balance, 0); assert.deepEqual(b.days, {}); }
+});

@@ -34,7 +34,10 @@ globalThis.__repLock = (() => {
       box.oncancel = e => e.preventDefault();
       box.onclose = () => { if (box?.isConnected) box.showModal(); };
       for (const k of ['keydown', 'keyup', 'keypress']) box.addEventListener(k, e => { e.stopPropagation(); if (e.key === 'Escape') e.preventDefault(); });
-      frame = document.createElement('iframe'); frame.allow = 'camera; autoplay; screen-wake-lock'; frame.src = chrome.runtime.getURL('workout.html');
+      frame = document.createElement('iframe');
+      // The address of the frame changes every session, so the rights are given to the extension by name.
+      frame.allow = ['camera', 'autoplay', 'screen-wake-lock'].map(p => `${p} chrome-extension://${chrome.runtime.id}`).join('; ');
+      frame.src = chrome.runtime.getURL('workout.html');
       box.append(frame); root.append(box);
       // A few sites refuse frames. Then the workout opens in its own tab.
       waiting = setTimeout(() => {
