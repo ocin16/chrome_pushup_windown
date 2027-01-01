@@ -41,7 +41,7 @@ globalThis.__repLock = (() => {
       box.append(frame); root.append(box);
       // A few sites refuse frames. Then the workout opens in its own tab.
       waiting = setTimeout(() => {
-        const b = document.createElement('button'); b.textContent = { day: 'Do your set to keep watching', evening: 'Time to wind down', bed: 'Closed for tonight' }[phase]; b.onclick = () => send('workout');
+        const b = document.createElement('button'); b.textContent = { day: 'Do your set to keep watching', evening: 'Time to wind down', bed: 'The websites have gone to bed' }[phase]; b.onclick = () => send('workout');
         box?.replaceChildren(b);
       }, 4000);
     }

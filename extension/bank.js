@@ -12,13 +12,13 @@ const moveOn = (b, set) => { b.turn = (nextUp(b, set) + 1) % ORDER.length; };
 const MAX_GAP = 12e3;          // ticks arrive every 5 s; a longer gap means nobody was watching
 const CALL_QUIET = 10 * 60e3;  // a meeting room silent for this long is treated as over
 
-const MORNING = 5, EVENING = 21, BED = 22; // hours on this computer's clock
+const MORNING = 5, EVENING = 21, BED = 22.5; // hours (22.5 is 22:30) on this computer's clock
 const EXTRA = 10;              // minutes in the one extension after bedtime
 const CALM = ['breathe', 'stretch', 'list']; // the wind-downs take turns, like the exercises
 export const WIND = 2;         // minutes per wind-down
 
-// Minutes until you should be in bed, at 22:30. Below zero after that, until 05:00.
-export const toBed = t => { const d = dayStart(t); d.setHours(22, 30, 0, 0); return Math.ceil((d - t) / 60e3); };
+// Minutes until the websites go to bed, at 22:30. Below zero after that, until 05:00.
+export const toBed = t => { const d = dayStart(t); d.setHours(0, BED * 60, 0, 0); return Math.ceil((d - t) / 60e3); };
 // A day runs from 05:00 to 05:00, so watching after midnight belongs to the evening before.
 export const dayStart = t => { const d = new Date(t); if (d.getHours() < MORNING) d.setDate(d.getDate() - 1); return d; };
 export const dayKey = t => { const d = dayStart(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -37,7 +37,7 @@ const entry = (b, now) => b.days[dayKey(now)] ??= { watched: 0, skips: 0 };
 export function phase(b, now) {
   const h = new Date(now).getHours(), day = dayKey(now);
   if (b.off === day) return 'day';
-  if (h >= BED || h < MORNING || b.over === day) return 'bed';
+  if (toBed(now) <= 0 || b.over === day) return 'bed';
   return h >= EVENING ? 'evening' : 'day';
 }
 // Brings the bank up to the present: a new day starts afresh, and the evening and bedtime set in.
@@ -105,7 +105,7 @@ export const status = (b, set, now, call = false) => ({
   won: now - b.wonAt < 4000,
   reps: set.reps, minutes: set.minutes, canSkip: b.phase !== 'bed' && b.skipped !== dayKey(now), call,
   phase: b.phase, canExtend: b.extended !== dayKey(now), off: b.off === dayKey(now), early: early(now),
-  dusk: b.phase === 'bed' ? 1 : b.phase === 'evening' ? new Date(now).getMinutes() / 60 : 0, // how far the lamp has sunk
+  dusk: b.phase === 'bed' ? 1 : b.phase === 'evening' ? 1 - toBed(now) / ((BED - EVENING) * 60) : 0, // how far the lamp has sunk
 });
 
 const ROOM = [/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/, /^https:\/\/([\w-]+\.)*zoom\.us\/wc\//, /^https:\/\/meet\.jit\.si\/./, /^https:\/\/whereby\.com\/./];

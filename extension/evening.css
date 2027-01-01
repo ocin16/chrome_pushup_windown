@@ -1,4 +1,4 @@
-/* The evening screens: wind-down from 21:00 and bedtime from 22:00. */
+/* The evening screens: wind-down from 21:00 and bedtime from 22:30. */
 .night{--wall:#26302f;--ink:#f5f5f1;--soft:#c9d0cd;background:#26302f;color:#f5f5f1}
 .night>header,.night>#stage,.night>footer{display:none}
 #night{flex:1;display:flex;flex-direction:column;min-height:100%}
@@ -21,8 +21,8 @@
 .link{font-size:17px;text-decoration:underline}
 .night :focus-visible,.night#sure :focus-visible{outline-color:#f5f5f1}#list :focus-visible{outline-color:#f5f5f1;outline-offset:3px}
 #bed{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px 20px;gap:10px;background:linear-gradient(#2b3635 84%,#3a3029 84%)}
-#bed svg{flex:0 1 auto;height:36vh;width:auto;margin-bottom:12px}#bed h1{font-size:clamp(52px,min(11vw,17vh),130px);line-height:1}
-#bed p{margin:0;font-size:clamp(20px,2.8vw,32px)}#bed #tobed{font-weight:500;color:#f6d596}#bed p+p{font-size:clamp(17px,2vw,22px);color:#c9d0cd}
+#bed svg{flex:0 1 auto;height:36vh;width:auto;margin-bottom:12px}#bed h1{font-size:clamp(40px,min(7.5vw,13vh),96px);line-height:1.05;text-wrap:balance}
+#bed p{margin:0;font-size:clamp(20px,2.8vw,32px)}#bed p+p{font-size:clamp(17px,2vw,22px);color:#c9d0cd}
 .night #sure{background:linear-gradient(#2b3635 84%,#3a3029 84%)}.night #typed{color:#26302f}
 .night #stay{background:#d3ab7e;color:#26302f}.night #really:disabled{color:#c9d0cd}
 @media(max-width:600px){#caption{position:static;max-width:none;padding:14px 16px 0}.lamp{width:80px;right:4%}#night footer button{width:100%}}

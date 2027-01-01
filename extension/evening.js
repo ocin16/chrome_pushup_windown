@@ -4,7 +4,7 @@ const IN = 4, OUT = 6; // one breath takes ten seconds; the out-breath is the lo
 const LENGTH = WIND * 60, calmer = matchMedia('(prefers-reduced-motion: reduce)');
 const wave = x => (1 - Math.cos(x * 2 * Math.PI)) / 2; // 0 to 1 and back
 
-/* ---------- the lamp sinks and fades from 21:00 to 22:00 ---------- */
+/* ---------- the lamp sinks and fades from 21:00 to 22:30 ---------- */
 const STOPS = [ // wall, floor, glow, inner glow, brightness of the lamp, length of the cord
   ['#7d918c', '#a88560', '#f6d596', '#fce9bd', .86, 300], ['#51635f', '#6f5842', '#d9a05c', '#edbd7c', .68, 560], ['#2b3635', '#3a3029', '#46545c', '#46545c', .5, 820]];
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), hex = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -59,15 +59,14 @@ const LABEL = { breathe: ['Breathe', 'A circle that grows for four seconds as yo
 export function evening({ st, send, mins, win, skip }) {
   const root = document.createElement('main'); root.id = 'night'; document.body.classList.add('night'); document.body.prepend(root);
   const { wall, floor, lamp } = light(st.dusk);
-  const clock = () => { // the time left until bed, on every evening screen
-    const n = toBed(Date.now()), closed = st.phase === 'bed', p = root.querySelector('#tobed'), say = n > 0 ? `${mins(n)} until bedtime at 22:30` : closed ? '' : 'It’s past 22:30. Time for bed';
-    if (p.textContent !== say) p.textContent = say;
-    if (closed) { const h = n > 0 ? 'Get ready for bed' : 'It’s bedtime', h1 = root.querySelector('h1'); if (h1.textContent !== h) h1.textContent = document.title = h; }
+  const clock = () => { // the time left until the websites go to bed
+    const n = toBed(Date.now()), p = root.querySelector('#tobed'), say = n > 0 ? `${mins(n)} until the websites go to bed` : 'The websites go to bed after this';
+    if (p && p.textContent !== say) p.textContent = say;
   };
   setInterval(() => clock(), 1000);
   if (st.phase === 'bed') {
-    root.innerHTML = `<section id="bed">${lamp.replace('class="lamp" ', '')}<h1></h1><p id="tobed"></p><p>Your sites open again at 05:00</p><p>Leave your phone outside the bedroom.</p>${st.canExtend ? '<button class="link" id="extend">10 more minutes, once tonight</button>' : ''}</section>`;
-    clock();
+    root.innerHTML = `<section id="bed">${lamp.replace('class="lamp" ', '')}<h1>The websites have gone to bed</h1><p>Now it’s your turn. They wake up at 05:00.</p><p>Leave your phone outside the bedroom.</p>${st.canExtend ? '<button class="link" id="extend">10 more minutes, once tonight</button>' : ''}</section>`;
+    document.title = 'Bedtime';
     root.querySelector('#extend')?.addEventListener('click', () => send('extend').then(() => { if (window.top === window) send('back'); }));
     return () => false;
   }

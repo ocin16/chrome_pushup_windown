@@ -47,25 +47,25 @@ test('a set due at 21:00 can be finished, for the usual minutes', () => {
 });
 test('the skip works in the evening but not after bedtime', () => {
   const b = k.newBank(); let t = watch(b, 700, at(21)); k.skip(b, set, t); assert.equal(b.balance, 600); assert.equal(b.locked, false);
-  const c = k.newBank(); assert.equal(see(c, at(22)).canSkip, false); k.skip(c, set, at(22)); assert.equal(c.locked, true);
+  const c = k.newBank(); assert.equal(see(c, at(22, 30)).canSkip, false); k.skip(c, set, at(22, 30)); assert.equal(c.locked, true);
 });
-test('sites close at 22:00 until 05:00, with one extension', () => {
-  const b = k.newBank(); assert.equal(see(b, at(21, 59)).locked, false); let s = see(b, at(22)); assert.equal(s.locked, true); assert.equal(s.phase, 'bed'); assert.equal(s.dusk, 1);
-  full(b, at(22, 1), 30); k.calm(b, set, at(22, 1)); assert.equal(b.locked, true); // nothing else opens them
-  k.extend(b, set, at(22, 2)); assert.equal(b.locked, false); assert.equal(see(b, at(22, 3)).left, 10);
-  const t = watch(b, 600, at(22, 4)); assert.equal(b.locked, true); k.extend(b, set, t); assert.equal(b.locked, true); assert.equal(k.status(b, set, t).canExtend, false);
+test('sites close at 22:30 until 05:00, with one extension', () => {
+  const b = k.newBank(); assert.equal(see(b, at(22, 29)).locked, false); let s = see(b, at(22, 30)); assert.equal(s.locked, true); assert.equal(s.phase, 'bed'); assert.equal(s.dusk, 1);
+  full(b, at(22, 31), 30); k.calm(b, set, at(22, 31)); assert.equal(b.locked, true); // nothing else opens them
+  k.extend(b, set, at(22, 32)); assert.equal(b.locked, false); assert.equal(see(b, at(22, 33)).left, 10);
+  const t = watch(b, 600, at(22, 34)); assert.equal(b.locked, true); k.extend(b, set, t); assert.equal(b.locked, true); assert.equal(k.status(b, set, t).canExtend, false);
   assert.equal(see(b, at(0, 30, 31)).locked, true); assert.equal(see(b, at(4, 59, 31)).locked, true);
-  s = see(b, at(5, 0, 31)); assert.equal(s.locked, false); assert.equal(s.left, 10); assert.equal(see(b, at(22, 0, 31)).canExtend, true);
+  s = see(b, at(5, 0, 31)); assert.equal(s.locked, false); assert.equal(s.left, 10); assert.equal(see(b, at(22, 30, 31)).canExtend, true);
 });
 test('a computer that wakes late goes straight to bedtime, also after midnight', () => {
   for (const t of [at(23, 30), at(1, 0, 31)]) { const b = k.newBank(); see(b, at(15)); assert.equal(see(b, t).locked, true); }
   const fresh = k.newBank(); assert.equal(see(fresh, at(23)).locked, true);
   const old = { ...k.newBank(), day: '2026-12-30', balance: 3000 }; delete old.phase; delete old.off; delete old.over; delete old.extended; // saved by 1.0.2
-  assert.equal(see(old, at(21, 5)).left, 10); assert.equal(see(old, at(22)).locked, true);
+  assert.equal(see(old, at(21, 5)).left, 10); assert.equal(see(old, at(22, 30)).locked, true);
 });
-test('a call at 22:00 is left alone until it ends', () => {
-  const b = k.newBank(); see(b, at(21, 50)); k.tick(b, set, at(22, 1), { call: true });
-  assert.equal(k.status(b, set, at(22, 1), true).locked, false); assert.equal(k.status(b, set, at(22, 2), false).locked, true);
+test('a call at 22:30 is left alone until it ends', () => {
+  const b = k.newBank(); see(b, at(21, 50)); k.tick(b, set, at(22, 31), { call: true });
+  assert.equal(k.status(b, set, at(22, 31), true).locked, false); assert.equal(k.status(b, set, at(22, 32), false).locked, true);
 });
 test('done for tonight closes the sites early; in the day it does nothing', () => {
   const b = k.newBank(); k.finish(b, set, at(15)); assert.equal(b.phase, 'day'); k.finish(b, set, at(21, 10));
