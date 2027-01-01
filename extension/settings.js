@@ -1,4 +1,4 @@
-import { KINDS, WIND, clean, dayKey, dayStart, host } from './bank.js';
+import { KINDS, MOST, WIND, clean, dayKey, dayStart, host } from './bank.js';
 const $ = id => document.getElementById(id), send = type => chrome.runtime.sendMessage({ type });
 let days = {}, set = clean();
 
@@ -7,10 +7,12 @@ const week = off => Array.from({ length: 7 }, (_, i) => {
   const d = dayStart(Date.now()); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 - off * 7 + i);
   const e = days[dayKey(d)] ?? {};
   return { name: d.toLocaleDateString('en-GB', { weekday: 'short' }), today: dayKey(d) === dayKey(Date.now()),
-    r: Object.keys(KINDS).reduce((s, k) => s + (Number(e[k]) || 0), 0), w: Math.round((Number(e.watched) || 0) / 60) };
+    r: Object.keys(KINDS).reduce((s, k) => s + (k !== 'plank' && Number(e[k]) || 0), 0), p: Number(e.plank) || 0, w: Math.round((Number(e.watched) || 0) / 60) };
 });
 function draw() {
   const a = week(0), b = week(1);
+  const held = a.reduce((s, d) => s + d.p, 0);
+  $('p-sum').textContent = held ? `Plank: ${held < 60 ? `${held} seconds` : `${Math.floor(held / 60)} min ${held % 60} s`}` : '';
   for (const k of ['r', 'w']) {
     const sum = x => x.reduce((s, d) => s + d[k], 0), now = sum(a), then = sum(b), max = Math.max(1, ...a.map(d => d[k]));
     $(k + '-sum').textContent = now; $(k + '-cmp').textContent = then ? `Last week: ${then}` : '';
@@ -27,12 +29,11 @@ async function save() {
   clearTimeout(applying); applying = setTimeout(async () => { await send('settings'); say('Saved'); }, 300);
 }
 function rule() {
-  const a = Object.entries(KINDS).map(([k, v]) => `${set.reps[k]} ${set.reps[k] === 1 ? v.toLowerCase().slice(0, -1) : v.toLowerCase()}`);
-  $('rule').textContent = `Every ${set.minutes === 1 ? 'minute' : set.minutes + ' minutes'}, one after the other: ${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
+  $('rule').textContent = `Every ${set.minutes === 1 ? 'minute' : set.minutes + ' minutes'}: one set. ${set.off.length < Object.keys(KINDS).length - 1 ? 'The exercises take turns.' : 'Always the same exercise.'}`;
   $('wind').textContent = `From 21:00: wind down for ${WIND} minutes, every ${set.minutes === 1 ? 'minute' : set.minutes + ' minutes'}`;
 }
-$('moves').innerHTML = Object.entries(KINDS).map(([k, name]) => `<div class="line"><span class="name">${name}</span>
-  <span class="step"><button type="button" data-for="${k}" data-by="-1" aria-label="One less, ${name}">−</button><input id="${k}" type="number" min="1" max="100" aria-label="Reps, ${name}"><button type="button" data-for="${k}" data-by="1" aria-label="One more, ${name}">+</button></span></div>`).join('');
+$('moves').innerHTML = Object.entries(KINDS).map(([k, name]) => `<div class="line" id="line-${k}"><button type="button" class="switch" role="switch" data-kind="${k}" aria-label="${name.split(',')[0]}"></button><span class="name">${name}</span>
+  <span class="step"><button type="button" data-for="${k}" data-by="-${k === 'plank' ? 5 : 1}" aria-label="Less, ${name}">−</button><input id="${k}" type="number" min="1" max="${MOST[k] ?? 100}" aria-label="Reps, ${name}"><button type="button" data-for="${k}" data-by="${k === 'plank' ? 5 : 1}" aria-label="More, ${name}">+</button></span></div>`).join('');
 const read = k => k === 'minutes' ? set.minutes : set.reps[k];
 function put(k, v) {
   set = clean(k === 'minutes' ? { ...set, minutes: v } : { ...set, reps: { ...set.reps, [k]: v } });
@@ -40,6 +41,11 @@ function put(k, v) {
 }
 function fill() {
   for (const k of ['minutes', ...Object.keys(KINDS)]) $(k).value = read(k);
+  for (const k in KINDS) {
+    const on = !set.off.includes(k), line = $('line-' + k);
+    line.classList.toggle('out', !on); line.querySelector('.switch').setAttribute('aria-checked', on);
+    line.querySelectorAll('.step *').forEach(e => { e.disabled = !on; });
+  }
   $('sites').replaceChildren(...[...new Set([...clean().sites, ...extra, ...set.sites])].map(s => {
     const b = document.createElement('button'), on = set.sites.includes(s);
     b.type = 'button'; b.textContent = s; b.setAttribute('aria-pressed', on);
@@ -48,6 +54,12 @@ function fill() {
   }));
 }
 for (const k of ['minutes', ...Object.keys(KINDS)]) $(k).onchange = () => put(k, $(k).value);
+$('moves').addEventListener('click', e => {
+  const k = e.target.closest('.switch')?.dataset.kind; if (!k) return;
+  const off = set.off.includes(k) ? set.off.filter(x => x !== k) : [...set.off, k];
+  if (off.length === Object.keys(KINDS).length) return say('Keep at least one exercise on');
+  set = clean({ ...set, off }); fill(); save();
+});
 // Plus and minus: one click is one step, holding keeps going.
 let hold;
 const step = b => { const by = +b.dataset.by, now = read(b.dataset.for); put(b.dataset.for, Math.max(1, by === 1 || by === -1 ? now + by : by > 0 ? (Math.floor(now / by) + 1) * by : (Math.ceil(now / -by) - 1) * -by)); };

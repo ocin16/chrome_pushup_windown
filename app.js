@@ -10,6 +10,8 @@ const JOINTS = [11,12,13,14,15,16,23,24,25,26,27,28];
 
 const video = $('video'), canvas = $('view'), ctx = canvas.getContext('2d');
 const only = document.body.dataset.ex; // set by the extension: the exercise to start with
+const list = document.body.dataset.list?.split(' ') ?? Object.keys(EXERCISES); // the exercises switched on
+const amount = n => `${n} ${EXERCISES[ex].hold ? 'seconds of plank' : EXERCISES[ex].name.toLowerCase()}`;
 let ex = only || store.get('ex', 'pushup'), sets = store.get('sets', []);
 if (!EXERCISES[ex]) ex = 'pushup';
 let mode = 'demo';            // demo | loading | live
@@ -17,7 +19,7 @@ let message = EXERCISES[ex].tip ?? '', mirrored = true, stream = null, landmarke
 let counter, demoStart, lastTick = 0, lock = null, audio;
 
 /* ---------- controls: three exercises and one button ---------- */
-$('tabs').innerHTML = Object.entries(EXERCISES).map(([k, e]) => `<button data-ex="${k}">${e.name}</button>`).join('');
+$('tabs').innerHTML = list.map(k => `<button data-ex="${k}">${EXERCISES[k].name}</button>`).join('');
 $('tabs').onclick = e => {
   const k = e.target.dataset.ex; if (!k || k === ex) return;
   saveSet(); ex = k; store.set('ex', k); if (mode === 'demo') message = EXERCISES[k].tip ?? ''; fresh();
@@ -25,7 +27,7 @@ $('tabs').onclick = e => {
 $('go').onclick = () => {
   if (mode === 'demo') return start();
   const n = saveSet(); halt();
-  message = n ? `Well done. ${n} ${EXERCISES[ex].name.toLowerCase()}.` : '';
+  message = n ? `Well done. ${amount(n)}.` : '';
   fresh();
 };
 function fresh() {
@@ -51,7 +53,7 @@ function today() {
   if (!$('today')) return; // the extension shows points instead
   const day = new Date().toDateString(), sum = {};
   for (const s of sets) if (new Date(s.t).toDateString() === day) sum[s.ex] = (sum[s.ex] || 0) + s.n;
-  const parts = Object.keys(EXERCISES).filter(k => sum[k]).map(k => `${sum[k]} ${EXERCISES[k].name.toLowerCase()}`);
+  const parts = Object.keys(EXERCISES).filter(k => sum[k]).map(k => `${sum[k]} ${EXERCISES[k].hold ? 'seconds of plank' : EXERCISES[k].name.toLowerCase()}`);
   $('today').textContent = parts.length ? `Today: ${parts.join(', ')}` : 'Your video stays on this device.';
 }
 addEventListener('pagehide', saveSet);
@@ -64,6 +66,8 @@ function beep(freq, ms = 110, delay = 0) {
   g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000);
   o.start(t); o.stop(t + ms / 1000);
 }
+
+document.addEventListener('won', () => [523, 659, 784, 1047].forEach((f, i) => beep(f, i === 3 ? 500 : 140, 0.15 + i * 0.13)));
 
 /* ---------- camera and body tracking ---------- */
 async function loadTracker(report) {
@@ -137,12 +141,14 @@ function draw(aspect, mirror) {
   const line = (a, b, wd, c, al) => { ctx.globalAlpha = al; ctx.strokeStyle = c; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.globalAlpha = 1; };
   ctx.lineCap = 'round';
   if (!live && ex === 'pullup') { const y = px(landmarks[15])[1]; line([x0 + w * 0.2, y], [x0 + w * 0.8, y], size * 1.2, '#a5794a', 1); }
+  if (!live && ex === 'row') line(px(landmarks[15]), px(landmarks[27]), size * 0.8, '#c1272d', 1); // the band
   if (!live && ex === 'hipthrust') { const [x, y] = px(landmarks[11]), u = h * 0.27; ctx.fillStyle = '#41668a'; ctx.beginPath(); ctx.roundRect(x - u * 0.3, y + size, u * 0.5, u * 0.14, size); ctx.fill(); // the bench
     for (const at of [-0.22, 0.12]) line([x + u * at, y + size + u * 0.14], [x + u * at, y + u * 0.8], size * 0.8, '#a5794a', 1); }
   if (counter.phase === 'counting' && counter.target) { // height to reach for the rep to count
-    const y = y0 + counter.target * h; ctx.setLineDash([2, 12]);
-    if (live) line([x0 + 12, y], [x0 + w - 12, y], 7, INK, 0.5);
-    line([x0 + 12, y], [x0 + w - 12, y], 4, WHITE, 1); ctx.setLineDash([]);
+    const y = y0 + counter.target * h, x = px({ x: counter.target, y: 0 })[0]; ctx.setLineDash([2, 12]);
+    const ends = counter.across ? [[x, y0 + h * 0.2], [x, y0 + h * 0.85]] : [[x0 + 12, y], [x0 + w - 12, y]];
+    if (live) line(...ends, 7, INK, 0.5);
+    line(...ends, 4, WHITE, 1); ctx.setLineDash([]);
   }
   for (const back of live ? [true, false] : [false]) for (const [a, b] of BONES) {
     const A = landmarks[a], B = landmarks[b], ok = seen(A) && seen(B);
@@ -177,7 +183,7 @@ function frame(now) {
         lastFrame = video.currentTime;
         try { landmarks = landmarker.detectForVideo(video, now).landmarks[0] ?? null; } catch (e) { console.error(e); landmarks = null; }
         const event = counter.update(landmarks, aspect, now);
-        if (event === 'rep') { $('count').textContent = counter.count; beep(880); document.dispatchEvent(new CustomEvent('rep', { detail: ex })); }
+        if (event === 'rep') { $('count').textContent = counter.count; if (!EXERCISES[ex].hold || counter.count % 10 === 0) beep(880); document.dispatchEvent(new CustomEvent('rep', { detail: ex })); }
         else if (event === 'ready') { beep(660); beep(990, 220, 0.16); }
         else if (event === 'shallow') beep(220, 180);
       }

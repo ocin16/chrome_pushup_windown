@@ -97,7 +97,7 @@ test('each exercise has its own number of reps, and a set can mix them', () => {
   }
   const b = fresh(); for (let i = 0; i < 5; i++) k.rep(b, set, T, 'pushup'); for (let i = 0; i < 9; i++) k.rep(b, set, T, 'lunge');
   assert.equal(b.locked, true); k.rep(b, set, T, 'lunge'); assert.equal(b.locked, false);
-  assert.deepEqual(k.clean({ reps: { squat: 500 } }).reps, { pushup: 10, lunge: 10, squat: 100, hipthrust: 15, pullup: 5 });
+  assert.deepEqual(k.clean({ reps: { squat: 500 } }).reps, { pushup: 10, lunge: 10, squat: 100, hipthrust: 15, pullup: 5, row: 15, plank: 30 });
 });
 test('a notification sound is not a call, talking is', () => {
   const chat = { url: 'https://app.slack.com/client' }, on = { ...chat, audible: true };
@@ -113,13 +113,13 @@ test('an extra dot in the address is still the same site', () => {
   assert.ok(k.watched('https://www.youtube.com./watch', ['youtube.com'])); assert.ok(!k.watched('https://youtube.com.evil.io./', ['youtube.com']));
 });
 test('unknown exercises are ignored', () => {
-  for (const kind of ['__proto__', 'constructor', 'toString', 'plank', null]) { const b = k.newBank(); k.rep(b, set, T, kind); assert.equal(b.balance, 0); assert.deepEqual(b.days, {}); }
+  for (const kind of ['__proto__', 'constructor', 'toString', 'swim', null]) { const b = k.newBank(); k.rep(b, set, T, kind); assert.equal(b.balance, 0); assert.deepEqual(b.days, {}); }
 });
 test('every unlock moves on to the next exercise, then starts again with the first', () => {
   const b = k.newBank(), next = () => k.status(b, set, T).next, lock = () => { b.balance = 0; b.locked = true; b.done = 0; };
   k.sync(b, set, T); const seen = [];
-  for (let i = 0; i < 6; i++) { lock(); const kind = next(); seen.push(kind); for (let n = 1; n < set.reps[kind]; n++) k.rep(b, set, T, kind); assert.equal(next(), kind); k.rep(b, set, T, kind); assert.equal(b.locked, false); }
-  assert.deepEqual(seen, ['pushup', 'lunge', 'squat', 'hipthrust', 'pullup', 'pushup']); assert.equal(next(), 'lunge');
+  for (let i = 0; i < 8; i++) { lock(); const kind = next(); seen.push(kind); for (let n = 1; n < set.reps[kind]; n++) k.rep(b, set, T, kind); assert.equal(next(), kind); k.rep(b, set, T, kind); assert.equal(b.locked, false); }
+  assert.deepEqual(seen, ['pushup', 'lunge', 'squat', 'hipthrust', 'pullup', 'row', 'plank', 'pushup']); assert.equal(next(), 'lunge');
   lock(); full(b, T); assert.equal(next(), 'squat'); // another exercise was chosen: the list still moves one step
   lock(); k.skip(b, set, T); assert.equal(next(), 'squat'); // skipped: it comes back
   for (let i = 0; i < 15; i++) k.rep(b, set, T, 'squat'); assert.equal(next(), 'hipthrust'); // a set in advance counts too
@@ -128,4 +128,11 @@ test('every unlock moves on to the next exercise, then starts again with the fir
 test('statistics saved by an older version keep working', () => {
   const b = { ...k.newBank(), day: '2026-12-30', balance: 600, last: 'squat', days: { '2026-12-30': { pushup: 3, lunge: 0, squat: 0, watched: 5, skips: 0 } } }; delete b.turn; delete b.ahead;
   const c = { ...k.newBank(), ...b }; k.rep(c, set, T, 'pullup'); k.rep(c, set, T, 'pullup'); assert.equal(c.days['2026-12-30'].pullup, 2); assert.equal(k.status(c, set, T).next, 'pushup');
+});
+test('exercises that are off are left out, and at least one stays on', () => {
+  const some = k.clean({ off: ['lunge', 'plank', 'pushup', 'swim'] }), b = k.newBank(), seen = []; k.sync(b, some, T);
+  for (let i = 0; i < 5; i++) { b.balance = 0; b.locked = true; const kind = k.status(b, some, T).next; seen.push(kind); for (let n = 0; n < some.reps[kind]; n++) k.rep(b, some, T, kind); }
+  assert.deepEqual(seen, ['squat', 'hipthrust', 'pullup', 'row', 'squat']); assert.deepEqual(k.status(b, some, T).on, ['squat', 'hipthrust', 'pullup', 'row']);
+  assert.deepEqual(k.clean({ off: Object.keys(k.KINDS) }).off, []); assert.deepEqual(k.clean({ off: '<img>' }).off, []); assert.deepEqual(k.clean().off, []);
+  assert.equal(k.clean({ reps: { plank: 999 } }).reps.plank, 300);
 });

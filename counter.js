@@ -8,15 +8,20 @@
 // In two exercises the body goes up instead, and the signal shrinks on the way:
 //   pull-up:       shoulders below the hands, which stay on the bar
 //   hip thrust:    hips below the line from shoulders to knees, seen from the side, in torso lengths
+//   band row:      hands in front of the chest, seen from the side, in torso lengths
+// A plank has no reps: every second in position counts as one.
 // full = the share of the start height you lose at a full-depth rep. min = the least start height.
 export const EXERCISES = {
   pushup: { name: 'Push-ups', full: 0.50, minMs: 600, min: 0.6, start: 'Arms straight, hold still' },
   lunge:  { name: 'Lunges',   full: 0.38, minMs: 700, min: 1.4, start: 'Stand tall, hold still' },
   squat:  { name: 'Squats',   full: 0.42, minMs: 600, min: 1.4, start: 'Stand tall, hold still' },
-  hipthrust: { name: 'Hip thrusts', full: 0.62, minMs: 600, min: 0.2, up: true, start: 'Hips down, hold still',
+  hipthrust: { name: 'Hip thrusts', side: true, full: 0.62, minMs: 600, min: 0.2, up: true, start: 'Hips down, hold still',
     tip: 'Turn your side to the camera. Shoulders, hips and knees must be in the picture.' },
   pullup: { name: 'Pull-ups', full: 0.8, minMs: 700, min: 0.8, up: true, start: 'Hang with straight arms, hold still',
     tip: 'Face the camera. Your hands on the bar must be in the picture.' },
+  row: { name: 'Band rows', side: true, full: 0.75, minMs: 600, min: 0.6, up: true, start: 'Arms straight, hold still', back: 'Now forward', more: 'Pull a little further',
+    tip: 'Sit with your side to the camera, the band around your feet. Show shoulders, hands and knees.' },
+  plank: { name: 'Plank', side: true, hold: true, tip: 'Turn your side to the camera. Your whole body must be in the picture.' },
 };
 // How much of a full-depth rep is needed before it counts.
 const NEED = 0.7;
@@ -32,7 +37,7 @@ const vis = p => p?.visibility ?? 1;
 export function measure(ex, lm, aspect) {
   if (!lm || lm.length < 29) return { ok: false, why: 'Step into the picture' };
   const p = lm.map(q => ({ x: q.x * aspect, y: q.y }));
-  if (ex === 'hipthrust') return lying(p, lm);
+  if (EXERCISES[ex].side) return sideways(ex, p, lm);
   const sh = mid(p[11], p[12]), hip = mid(p[23], p[24]);
   const width = Math.hypot(p[11].x - p[12].x, p[11].y - p[12].y);
   if (Math.min(vis(lm[11]), vis(lm[12])) < 0.5 || width < 0.02)
@@ -60,11 +65,27 @@ export function measure(ex, lm, aspect) {
 }
 
 // From the side one half of the body hides the other, so each joint is taken from the half that is seen best.
-function lying(p, lm) {
+function sideways(ex, p, lm) {
   const joint = l => { const a = vis(lm[l]), b = vis(lm[l + 1]), f = a ** 4 / (a ** 4 + b ** 4 || 1);
     return { x: p[l].x * f + p[l + 1].x * (1 - f), y: p[l].y * f + p[l + 1].y * (1 - f), seen: Math.max(a, b) }; };
-  const sh = joint(11), hip = joint(23), knee = joint(25), width = Math.hypot(sh.x - hip.x, sh.y - hip.y);
+  const sh = joint(11), hip = joint(23), knee = joint(25), hand = joint(15), elbow = joint(13), foot = joint(27), width = Math.hypot(sh.x - hip.x, sh.y - hip.y);
   if (Math.min(sh.seen, hip.seen, knee.seen) < 0.5 || width < 0.04) return { ok: false, why: 'Show your shoulders, hips and knees' };
+  if (ex === 'row') {
+    if (hand.seen < 0.4) return { ok: false, why: 'I can’t see your hands' };
+    const way = Math.sign(knee.x - hip.x); // the side the legs point to
+    if (hip.y - sh.y < width * 0.7 || knee.y - hip.y > width * 0.6 || Math.abs(knee.x - hip.x) < width * 0.35)
+      return { ok: false, seen: true, why: 'Sit with your side to the camera' };
+    const chest = sh.x + (hip.x - sh.x) * (hand.y - sh.y) / (hip.y - sh.y);
+    return { ok: true, seen: true, width, body: way * chest, anchor: way * hand.x, way };
+  }
+  if (ex === 'plank') {
+    if (Math.max(elbow.seen, hand.seen) < 0.4 || foot.seen < 0.4) return { ok: false, why: 'Show your arms and feet' };
+    const long = foot.x - sh.x, sag = (hip.y - sh.y - (foot.y - sh.y) * (hip.x - sh.x) / (long || 1)) / width;
+    const high = (elbow.seen < 0.4 ? (hand.y - sh.y) / 2 : elbow.y - sh.y) / width; // shoulders carried by the arms, not lying down
+    if (Math.abs(long) < width * 1.6 || Math.abs(foot.y - sh.y) > Math.abs(long) * 0.55 || high < 0.3) return { ok: false, seen: true, why: 'Get into a plank' };
+    if (Math.abs(sag) > 0.28) return { ok: false, seen: true, why: sag > 0 ? 'Lift your hips' : 'Lower your hips' };
+    return { ok: true, seen: true };
+  }
   const span = knee.x - sh.x, along = (hip.x - sh.x) / (span || 1);
   if (hip.y - sh.y > width * 0.75 || Math.abs(span) < width * 0.8 || along < 0.2 || along > 0.95)
     return { ok: false, seen: true, why: 'Lie down with your side to the camera' };
@@ -76,7 +97,7 @@ export class RepCounter {
 
   reset() {
     Object.assign(this, { phase: 'position', reps: [], hint: '', top: 0, depth: 0, width: 0,
-      signal: null, last: null, samples: [], stage: 'up', peak: 0, startedAt: 0, lastSeen: 0, votes: 0, tracked: false, trackedAt: -1e9, grip: null });
+      signal: null, last: null, samples: [], stage: 'up', peak: 0, startedAt: 0, lastSeen: 0, votes: 0, tracked: false, trackedAt: -1e9, grip: null, held: 0, good: null });
   }
   get count() { return this.reps.length; }
   get need() { return NEED; }
@@ -91,6 +112,7 @@ export class RepCounter {
     this.tracked = now - this.trackedAt < FLICKER_MS; // green at once, red only after a real loss
     if (m.ok && this.phase === 'counting' && m.grip !== undefined && Math.abs(m.grip - this.grip) > GRIP * this.width)
       Object.assign(m, { ok: false, why: 'Keep your hands on the bar' }); // moving only the hands is no pull-up
+    if (EXERCISES[this.ex].hold) return this.#hold(m, now);
     if (!m.ok) {
       this.hint = m.why; this.target = null;
       if (now - this.lastSeen > (this.phase === 'counting' ? LOST_MS : 400)) {
@@ -109,22 +131,23 @@ export class RepCounter {
 
     if (this.phase === 'position') return this.#calibrate(now, m.grip);
 
-    const { full, minMs, up } = EXERCISES[this.ex];
+    const { full, minMs, up, back = up ? 'Now down' : 'Now up', more = `Go a little ${up ? 'higher' : 'deeper'}` } = EXERCISES[this.ex];
     if (this.signal > this.top) // stood a little taller than at the start
       this.top = Math.min(this.top0 * 1.15, this.top + (this.signal - this.top) * ease(1500));
     this.depth = (this.top - this.signal) / (this.top * full);
     const left = this.top * (1 - full * this.need) * this.width;
     this.target = up ? m.body + left : m.anchor - left;
+    this.across = !!m.way; if (m.way) this.target *= m.way / aspect; // a row goes sideways: the line to reach is upright
 
     if (this.stage === 'up') {
       if (this.depth > UP) {
         if (!this.peak) this.startedAt = now;
         this.peak = Math.max(this.peak, this.depth);
-        if (this.depth >= this.need) { this.stage = 'down'; this.votes = 0; this.hint = up ? 'Now down' : 'Now up'; }
+        if (this.depth >= this.need) { this.stage = 'down'; this.votes = 0; this.hint = back; }
       } else {
         const shallow = this.peak > 0.4;
         this.peak = 0;
-        if (shallow) { this.hint = `Not counted. Go a little ${up ? 'higher' : 'deeper'}`; return 'shallow'; }
+        if (shallow) { this.hint = `Not counted. ${more}`; return 'shallow'; }
       }
       return null;
     }
@@ -137,6 +160,22 @@ export class RepCounter {
     this.reps.push({ ms, depth: peak, ...(this.ex === 'lunge' && { side: this.votes >= 0 ? 'left' : 'right' }) });
     this.hint = 'Good';
     return 'rep';
+  }
+
+  // Plank: get into position for a second, then every full second held counts as one.
+  #hold(m, now) {
+    const dt = this.good === null ? 0 : Math.min(500, now - this.good);
+    this.good = m.ok ? now : null; this.target = null;
+    if (!m.ok) { this.hint = m.why; if (this.phase === 'position') this.held = 0; return null; }
+    this.held += dt;
+    if (this.phase === 'position') {
+      this.left = HOLD_MS - this.held; this.hint = 'Hold still';
+      if (this.left > 0) return null;
+      this.phase = 'counting'; this.held = 0; this.hint = 'Hold it'; return 'ready';
+    }
+    this.hint = 'Hold it';
+    if (this.held < 1000) return null;
+    this.held -= 1000; this.reps.push({ ms: 1000, depth: 1 }); return 'rep';
   }
 
   // Hold the start position still for a second: that height becomes the top of a rep.
@@ -174,6 +213,18 @@ export function demoPose(ex, d, side = 'left', aspect = 0.75) {
     put(11, 0.5, s); put(13, 0.72 + 0.3 * d, s + 0.9 - 1.15 * d); put(15, 0.78, bar);
     put(23, 0.29, s - 1.35); put(25, 0.3, s - 2.4); put(27, 0.27, s - 3.1);
     at[0] = [0, s + 0.55]; put(7, 0.2, s + 0.6);
+  } else if (ex === 'row') { // from the side, on the floor with the legs forward
+    scale = 0.27; floor = 0.72;
+    const pair = (i, x, h) => { at[i] = [x, h]; at[i + 1] = [x + 0.03, h]; };
+    const sh = [-0.62, 1.2], hand = [0.3 - 0.83 * d, 0.78 - 0.18 * d], dx = hand[0] - sh[0], dy = hand[1] - sh[1], len = Math.hypot(dx, dy), k = Math.sqrt(Math.max(0, 0.2704 - len * len / 4)) / len;
+    pair(11, ...sh); pair(23, -0.68, 0.2); pair(25, 0.12, 0.42); pair(27, 0.88, 0.1);
+    pair(13, (sh[0] + hand[0]) / 2 + dy * k, (sh[1] + hand[1]) / 2 - dx * k); pair(15, ...hand);
+    at[0] = [-0.54, 1.56]; pair(7, -0.57, 1.56);
+  } else if (ex === 'plank') { // on the forearms; d is only breathing
+    scale = 0.27; floor = 0.76;
+    const pair = (i, x, h) => { at[i] = [x, h]; at[i + 1] = [x + 0.03, h]; }, b = 0.015 * d;
+    pair(11, -0.85, 0.62 + b); pair(13, -0.85, 0.06); pair(15, -1.25, 0.05); pair(23, 0.12, 0.43 + b); pair(25, 0.66, 0.3); pair(27, 1.15, 0.16);
+    at[0] = [-1.16, 0.8 + b]; pair(7, -1.16, 0.8 + b);
   } else if (ex === 'hipthrust') { // from the side: shoulders on a bench, feet on the floor
     scale = 0.27; floor = 0.76;
     const a = (32 * d - 30) * Math.PI / 180, sh = [-0.95, 0.8], hip = [sh[0] + Math.cos(a), sh[1] + Math.sin(a)], foot = [0.95, 0];

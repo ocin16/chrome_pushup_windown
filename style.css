@@ -23,4 +23,5 @@ video{position:absolute;width:2px;height:2px;opacity:.01;left:0;top:0;pointer-ev
 #go:hover{background:#a61f25}
 #today{flex:1 0 100%;margin:0;color:#4d5957}
 @media(max-width:600px){#tabs{width:100%;margin:0;flex-wrap:wrap}#tabs button{padding:0 11px}#go{width:100%}#room{height:17%;right:5%}#hint{flex-basis:100%}}
+@media(max-height:640px){#stage{min-height:120px}header,footer{padding-block:10px}}
 #hint:empty{display:none}#hint:empty+#go{margin:auto}

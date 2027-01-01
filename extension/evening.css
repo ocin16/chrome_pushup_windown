@@ -22,6 +22,6 @@
 #bed{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px 20px;gap:10px;background:linear-gradient(#2b3635 84%,#3a3029 84%)}
 #bed svg{flex:0 1 auto;height:36vh;width:auto;margin-bottom:12px}#bed h1{font-size:clamp(52px,min(11vw,17vh),130px);line-height:1}
 #bed p{margin:0;font-size:clamp(20px,2.8vw,32px)}#bed p+p{font-size:clamp(17px,2vw,22px);color:#c9d0cd}
-.night #win,.night #sure{background:linear-gradient(#2b3635 84%,#3a3029 84%)}.night #typed{color:#26302f}
+.night #sure{background:linear-gradient(#2b3635 84%,#3a3029 84%)}.night #typed{color:#26302f}
 .night #stay{background:#d3ab7e;color:#26302f}.night #really:disabled{color:#c9d0cd}
 @media(max-width:600px){#caption{position:static;max-width:none;padding:14px 16px 0}.lamp{width:80px;right:4%}#night footer button{width:100%}}

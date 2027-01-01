@@ -1,11 +1,14 @@
 // The rules: how points are earned, spent and when sites lock. No browser calls here.
 // The balance is watching time, in seconds.
 export const DEFAULTS = {
-  reps: { pushup: 10, lunge: 10, squat: 15, hipthrust: 15, pullup: 5 }, minutes: 10,
+  reps: { pushup: 10, lunge: 10, squat: 15, hipthrust: 15, pullup: 5, row: 15, plank: 30 }, minutes: 10,
   sites: ['youtube.com', 'netflix.com', 'instagram.com', 'facebook.com', 'tiktok.com', 'reddit.com', 'x.com'],
 };
-export const KINDS = { pushup: 'Push-ups', lunge: 'Lunges', squat: 'Squats', hipthrust: 'Hip thrusts', pullup: 'Pull-ups' };
-const ORDER = Object.keys(KINDS); // every finished set moves on to the next exercise, then back to the first
+export const KINDS = { pushup: 'Push-ups', lunge: 'Lunges', squat: 'Squats', hipthrust: 'Hip thrusts', pullup: 'Pull-ups', row: 'Seated band rows', plank: 'Plank, seconds' };
+export const MOST = { plank: 300 }; // the most you can set; 100 for the others
+const ORDER = Object.keys(KINDS); // every finished set moves on to the next exercise that is on, then back to the first
+const nextUp = (b, set) => { for (let i = 0; i < ORDER.length; i++) { const k = (b.turn + i) % ORDER.length; if (!set.off.includes(ORDER[k])) return k; } return 0; };
+const moveOn = (b, set) => { b.turn = (nextUp(b, set) + 1) % ORDER.length; };
 const MAX_GAP = 12e3;          // ticks arrive every 5 s; a longer gap means nobody was watching
 const CALL_QUIET = 10 * 60e3;  // a meeting room silent for this long is treated as over
 
@@ -19,8 +22,9 @@ export const dayKey = t => { const d = dayStart(t); return `${d.getFullYear()}-$
 export const clean = s => {
   const num = (v, d, max) => Math.min(max, Math.max(1, Math.round(+v) || d));
   const reps = {};
-  for (const k in KINDS) reps[k] = num(s?.reps?.[k], DEFAULTS.reps[k], 100);
-  return { reps, minutes: num(s?.minutes, DEFAULTS.minutes, 120), sites: s?.sites ?? DEFAULTS.sites };
+  for (const k in KINDS) reps[k] = num(s?.reps?.[k], DEFAULTS.reps[k], MOST[k] ?? 100);
+  const off = Object.keys(KINDS).filter(k => Array.isArray(s?.off) && s.off.includes(k)); // exercises switched off, never all
+  return { reps, off: off.length < ORDER.length ? off : [], minutes: num(s?.minutes, DEFAULTS.minutes, 120), sites: s?.sites ?? DEFAULTS.sites };
 };
 export const newBank = () => ({ day: '', balance: 0, locked: false, done: 0, turn: 0, ahead: 0, skipped: '', off: '', over: '', extended: '', phase: 'day', wonAt: 0, lastTick: 0, days: {} });
 
@@ -56,13 +60,13 @@ export function rep(b, set, now, kind) {
   const e = entry(b, now), share = 1 / set.reps[kind]; e[kind] = (e[kind] ?? 0) + 1;
   // Saving up is for the day. In the evening a set that was already due can still be finished.
   if (b.phase === 'day') b.balance += set.minutes * 60 * share;
-  if (!b.locked && (b.ahead += share) > 1 - 1e-6) { b.ahead = 0; b.turn = (b.turn + 1) % ORDER.length; }
+  if (!b.locked && (b.ahead += share) > 1 - 1e-6) { b.ahead = 0; moveOn(b, set); }
   // done is the share of a set, so a set can mix exercises
   if (!b.locked || (b.done += share) <= 1 - 1e-6) return;
   b.done = 0; b.wonAt = now;
   if (b.phase === 'evening') b.balance = set.minutes * 60;
   if (b.phase !== 'bed') b.locked = false;
-  b.turn = (b.turn + 1) % ORDER.length;
+  moveOn(b, set);
 }
 // A finished wind-down.
 export function calm(b, set, now) {
@@ -93,7 +97,7 @@ export function skip(b, set, now) {
   b.skipped = b.day; b.locked = false; b.done = 0; b.balance = Math.max(b.balance, set.minutes * 60); entry(b, now).skips++;
 }
 export const status = (b, set, now, call = false) => ({
-  locked: b.locked && !call, due: b.locked, left: b.balance / 60, done: b.done, next: ORDER[b.turn] ?? ORDER[0],
+  locked: b.locked && !call, due: b.locked, left: b.balance / 60, done: b.done, next: ORDER[nextUp(b, set)], on: ORDER.filter(k => !set.off.includes(k)),
   won: now - b.wonAt < 4000,
   reps: set.reps, minutes: set.minutes, canSkip: b.phase !== 'bed' && b.skipped !== dayKey(now), call,
   phase: b.phase, canExtend: b.extended !== dayKey(now), off: b.off === dayKey(now), early: early(now),

@@ -2,8 +2,8 @@
 
 A browser extension that locks chosen sites after a set number of minutes, until you do a set of exercises in front of the camera. In the evening it helps you wind down instead. Works in Helium, Chrome and other Chromium browsers.
 
-- Every unlock brings the next exercise: push-ups, lunges, squats, hip thrusts, pull-ups, then push-ups again. You can still pick another one on the lock screen.
-- For hip thrusts, turn your side to the camera. For the others, face it.
+- Every unlock brings the next exercise: push-ups, lunges, squats, hip thrusts, pull-ups, seated band rows and a plank, then push-ups again. Switch off the ones you don't want in Settings. You can still pick another one on the lock screen.
+- For hip thrusts, band rows and planks, turn your side to the camera. For the others, face it.
 - Set the minutes, reps and sites in Settings.
 - Settings also shows reps and minutes watched per week.
 - It does not lock during video calls in the browser.

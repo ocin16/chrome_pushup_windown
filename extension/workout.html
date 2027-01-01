@@ -9,8 +9,7 @@ footer{position:relative}[data-mode=live] #skip{display:none}@media(min-width:60
 #sure h2{font-size:clamp(34px,5vw,60px);font-weight:500;line-height:1.05;margin:0}#sure p{margin:0;max-width:46ch}#phrase{font-size:24px;font-weight:500;user-select:none;-webkit-user-select:none}
 #sure input{width:min(460px,100%);min-height:56px;border:2px solid var(--ink);border-radius:14px;padding:0 16px;font:400 20px Jost,system-ui,sans-serif;text-align:center;color:inherit;background:#fff}
 #stay{background:var(--red);color:#fff;font-size:24px;min-height:64px;padding:0 44px;border-radius:32px}#stay:hover{background:#a61f25}#really{text-decoration:underline}#really:disabled{text-decoration:none;color:#4d5957;cursor:default}
-#win{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:linear-gradient(var(--sage) 84%,#c0976a 84%,var(--oak) 84.6%)}
-#win p{margin:0;font-size:clamp(22px,3vw,34px)}#win strong{font-size:clamp(64px,13vw,170px);font-weight:500;line-height:1}</style></head><body>
+</style><link rel="stylesheet" href="win.css"></head><body>
 <header><h1 id="title"></h1><div id="tabs" role="group" aria-label="Exercise"></div></header>
 <section id="stage" aria-label="What the camera sees">
 <!--ROOM-->
@@ -20,5 +19,17 @@ footer{position:relative}[data-mode=live] #skip{display:none}@media(min-width:60
 <p>You get one skip a day. To use it, type this sentence:</p><p id="phrase"></p>
 <input id="typed" aria-label="Type the sentence" autocomplete="off" autocapitalize="off" spellcheck="false">
 <button id="stay">No, I’ll do my set</button><button id="really" disabled></button></section>
-<section id="win" role="status" hidden><strong>Well done</strong><p id="more"></p></section>
+<section id="win" role="status" hidden>
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs><g id="pine"><path d="M0-104L26-58H14L34-26H-34L-14-58H-26Z"/><path d="M-4-26H4V0H-4Z"/></g></defs>
+<circle class="sun" cx="1120" cy="400" r="104"/>
+<path class="far" d="M0 620L210 420L330 520L560 330L760 540L900 440L1080 590L1330 350L1600 600V900H0Z"/><path class="cap" d="M560 330L640 414L596 402L566 440L532 404L484 393ZM1330 350L1424 437L1376 424L1340 462L1300 426L1248 429ZM210 420L262 463L226 458L204 482L160 467Z"/>
+<path class="mid" d="M0 700C260 560 460 640 700 660S1180 560 1600 690V900H0Z"/>
+<g class="pines"><use href="#pine" transform="translate(1000 668) scale(0.8)"/><use href="#pine" transform="translate(1052 660) scale(1.05)"/><use href="#pine" transform="translate(1100 656) scale(0.7)"/><use href="#pine" transform="translate(360 640) scale(0.8)"/><use href="#pine" transform="translate(310 646) scale(1)"/><use href="#pine" transform="translate(1540 690) scale(1.2)"/></g>
+<g class="hut" transform="translate(-960 22)"><path class="wood" d="M1420 612H1506V672H1420Z"/><path class="roof" d="M1406 616L1463 570L1520 616Z"/><path class="pane" d="M1450 628H1476V650H1450Z"/></g>
+<path class="snow" d="M-40 560C220 590 420 728 640 728Q704 726 736 700L764 752C900 800 1010 772 1120 792S1420 812 1640 806V940H-40Z"/>
+<path class="track" pathLength="1" d="M-80 548C200 584 420 722 640 722Q700 720 732 694"/><path class="track late" pathLength="1" d="M1040 778C1120 790 1200 802 1292 806"/>
+<g class="gate"><path d="M1180 812V556M1420 816V556" stroke-width="9"/><path class="cloth" d="M1180 556H1420V604H1180Z"/><path class="white" d="M1240 556H1254V604H1240ZM1180 573H1420V587H1180Z"/></g>
+<g class="skier"><path class="ski" d="M-64 0H52Q68 0 76-14"/><path class="leg" d="M-6-8L20-38L-12-62"/><path class="coat" d="M-10-66L16-102"/><circle class="head" cx="32" cy="-128" r="15"/><path class="hat" d="M16-131Q20-152 36-149Q48-147 48-132Z"/><circle class="pom" cx="35" cy="-155" r="6"/>
+<g class="tuck"><path class="arm" d="M14-98L38-78L30-60"/><path class="pole" d="M30-60L-66-36"/></g><g class="cheer"><path class="arm" d="M8-98L-16-148M20-100L62-142"/><path class="pole" d="M-16-148L-44-218M62-142L98-208"/></g></g></svg>
+<div id="snow"></div><div class="say"><strong>Well done</strong><p id="more"></p></div></section>
 <script type="module" src="workout.js"></script></body></html>

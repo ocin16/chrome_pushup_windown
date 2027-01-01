@@ -16,7 +16,7 @@ globalThis.__repLock = (() => {
     const st = await send('tick', { active, playing: on });
     if (!st) return;
     if (st.locked) lock(st.phase);
-    else if (locked() && st.won) ending ||= setTimeout(unlock, 2800); // leave time for the success screen
+    else if (locked() && st.won) ending ||= setTimeout(unlock, 3400); // leave time for the success screen
     else unlock();
   }
   function lock(phase) {

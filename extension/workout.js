@@ -2,7 +2,8 @@
 // Shown over the video when time is up, or in a tab of its own.
 import { clean, watched } from './bank.js';
 const $ = id => document.getElementById(id), send = (type, extra) => chrome.runtime.sendMessage({ type, ...extra });
-const NAMES = { pushup: ['push-up', 'push-ups'], lunge: ['lunge', 'lunges'], squat: ['squat', 'squats'], hipthrust: ['hip thrust', 'hip thrusts'], pullup: ['pull-up', 'pull-ups'] };
+const NAMES = { pushup: ['push-up', 'push-ups'], lunge: ['lunge', 'lunges'], squat: ['squat', 'squats'], hipthrust: ['hip thrust', 'hip thrusts'], pullup: ['pull-up', 'pull-ups'],
+  row: ['seated band row', 'seated band rows'], plank: ['second of plank', 'seconds of plank', 'plank'] };
 const mins = n => `${n} minute${n === 1 ? '' : 's'}`, wait = ms => new Promise(r => setTimeout(r, ms));
 const embedded = window.top !== window;
 let st = await send('status');
@@ -16,10 +17,20 @@ let extra = 0; // extra: share of a set done when earning ahead
 const due = st.due, night = st.phase !== 'day';
 let move = st.next, busy = () => false;
 
+// Snow and paper in the colours of the room. In the evening the slope stays quiet.
+function confetti() {
+  $('snow').replaceChildren(...Array.from({ length: 44 }, (_, i) => {
+    const s = document.createElement('i'), r = Math.random;
+    s.className = ['flake', 'flake', 'red', 'gold', 'blue'][i % 5];
+    s.style.cssText = `left:${r() * 100}%;--d:${(r() * 1.3).toFixed(2)}s;--t:${(1.8 + r() * 1.6).toFixed(2)}s;--x:${Math.round(r() * 160 - 80)}px;--s:${(0.6 + r() * 0.8).toFixed(2)}`;
+    return s;
+  }));
+}
 async function win(now) {
   st = now ?? st;
   $('more').textContent = st.phase === 'bed' ? 'Now it’s bedtime' : due ? `${mins(st.minutes).replace(' ', ' more ')}` : `You have ${mins(Math.floor(st.left))}`;
-  $('win').hidden = false; await wait(2800);
+  if (!night) { confetti(); document.dispatchEvent(new Event('won')); }
+  $('win').hidden = false; await wait(3400);
   if (st.phase === 'bed') location.reload(); else if (!embedded) send('back');
 }
 
@@ -32,7 +43,7 @@ function ready() {
 }
 function leave() { $('sure').hidden = true; }
 function skip() {
-  $('phrase').textContent = `I choose to skip my ${night ? 'wind-down' : NAMES[move][1]} today`;
+  $('phrase').textContent = `I choose to skip my ${night ? 'wind-down' : NAMES[move][2] ?? NAMES[move][1]} today`;
   $('stay').textContent = night ? 'No, I’ll wind down' : 'No, I’ll do my set';
   $('typed').value = ''; ready(); $('sure').hidden = false; $('typed').focus();
 }
@@ -50,7 +61,7 @@ async function exercise() {
     $('skip').hidden = !st.due || !st.canSkip;
   }
   document.addEventListener('fresh', e => { move = e.detail; $('count').dataset.of = left(); show(); });
-  document.body.dataset.ex = move;
+  document.body.dataset.ex = move; document.body.dataset.list = st.on.join(' ');
   busy = () => document.body.dataset.mode !== 'demo' || !$('win').hidden;
   show(); if (embedded) send('ready');
   await import('./app.js');
