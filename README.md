@@ -15,8 +15,9 @@ A browser extension that locks chosen sites after a set number of minutes, until
 |---|---|
 | 05:00 | A new day: fresh minutes and one new skip. Saved minutes are cleared |
 | Daytime | When the minutes are used up, a set of exercise earns more |
-| 21:00 | Two minutes of breathing (4 seconds in, 6 out), gentle stretching or writing down tomorrow's tasks earns more. "Done for tonight" closes the site |
+| 21:00 | Two minutes of breathing (4 seconds in, 6 out), gentle stretching or writing down tomorrow's tasks earns more. They take turns. "Done for tonight" closes the site |
 | 22:00 | The sites stay closed until 05:00, with one ten-minute extension |
+| 22:30 | In bed. From 21:00 the screens show the minutes left |
 
 "Not tonight" in Settings turns the evening off for one night, if chosen before 21:00. Settings are locked from 21:00 to 05:00. Notes for tomorrow stay on your computer.
 

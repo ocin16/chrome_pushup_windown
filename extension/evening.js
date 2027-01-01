@@ -1,5 +1,5 @@
 // The evening screens: a two-minute wind-down that earns minutes, and bedtime.
-import { WIND } from './bank.js';
+import { WIND, toBed } from './bank.js';
 const IN = 4, OUT = 6; // one breath takes ten seconds; the out-breath is the longer one
 const LENGTH = WIND * 60, calmer = matchMedia('(prefers-reduced-motion: reduce)');
 const wave = x => (1 - Math.cos(x * 2 * Math.PI)) / 2; // 0 to 1 and back
@@ -30,7 +30,7 @@ function breathe(t, on) {
   const at = t % (IN + OUT), inhale = at < IN, part = inhale ? at / IN : (at - IN) / OUT;
   const size = calmer.matches ? .5 : inhale ? wave(part / 2) : 1 - wave(part / 2);
   const words = on ? `<text x="375" y="294" font-size="32">${inhale ? 'Breathe in' : 'Breathe out'}</text><text x="375" y="350" font-size="50">${Math.ceil((inhale ? IN : IN + OUT) - at)}</text>` : `<text x="375" y="311" font-size="30">In ${IN}, out ${OUT}</text>`;
-  return `<circle cx="375" cy="300" r="250" fill="none" stroke="#f5f5f1" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/><circle cx="375" cy="300" r="${125 + 125 * size}" fill="#f5f5f1" opacity=".22"/><circle cx="375" cy="300" r="${100 + 100 * size}" fill="#26302f" stroke="#f5f5f1" stroke-width="3"/>${words}`;
+  return `<circle cx="375" cy="300" r="${115 + 135 * size}" fill="#0d1211"/>${words}`;
 }
 
 /* ---------- three gentle moves, a third of the time each ---------- */
@@ -59,19 +59,25 @@ const LABEL = { breathe: ['Breathe', 'A circle that grows for four seconds as yo
 export function evening({ st, send, mins, win, skip }) {
   const root = document.createElement('main'); root.id = 'night'; document.body.classList.add('night'); document.body.prepend(root);
   const { wall, floor, lamp } = light(st.dusk);
+  const clock = () => { // the time left until bed, on every evening screen
+    const n = toBed(Date.now()), closed = st.phase === 'bed', p = root.querySelector('#tobed'), say = n > 0 ? `${mins(n)} until bedtime at 22:30` : closed ? '' : 'It’s past 22:30. Time for bed';
+    if (p.textContent !== say) p.textContent = say;
+    if (closed) { const h = n > 0 ? 'Get ready for bed' : 'It’s bedtime', h1 = root.querySelector('h1'); if (h1.textContent !== h) h1.textContent = document.title = h; }
+  };
+  setInterval(() => clock(), 1000);
   if (st.phase === 'bed') {
-    document.title = 'Bedtime';
-    root.innerHTML = `<section id="bed">${lamp.replace('class="lamp" ', '')}<h1>It’s bedtime</h1><p>Your sites open again at 05:00</p><p>Leave your phone outside the bedroom.</p>${st.canExtend ? '<button class="link" id="extend">10 more minutes, once tonight</button>' : ''}</section>`;
+    root.innerHTML = `<section id="bed">${lamp.replace('class="lamp" ', '')}<h1></h1><p id="tobed"></p><p>Your sites open again at 05:00</p><p>Leave your phone outside the bedroom.</p>${st.canExtend ? '<button class="link" id="extend">10 more minutes, once tonight</button>' : ''}</section>`;
+    clock();
     root.querySelector('#extend')?.addEventListener('click', () => send('extend').then(() => { if (window.top === window) send('back'); }));
     return () => false;
   }
   document.title = 'Time to wind down';
-  root.innerHTML = `<header><h1></h1><div id="kinds" role="group" aria-label="Wind-down">${Object.entries(LABEL).map(([k, [n]]) => `<button data-kind="${k}">${n}</button>`).join('')}</div></header>
+  root.innerHTML = `<header><div><h1></h1><p id="tobed"></p></div><div id="kinds" role="group" aria-label="Wind-down">${Object.entries(LABEL).map(([k, [n]]) => `<button data-kind="${k}">${n}</button>`).join('')}</div></header>
 <section id="scene" style="background:linear-gradient(${wall} 72%,${floor} 72%)">${lamp}<svg class="figure" role="img"></svg><p id="caption" role="status"></p>
 <form id="list" hidden><div><p>What do you need to remember tomorrow?</p>${[1, 2, 3].map(n => `<input aria-label="Line ${n}" maxlength="200" autocomplete="off"${n === 1 ? ' placeholder="For example: call the dentist at 9"' : ''}>`).join('')}</div></form></section>
 <footer><button class="oak" id="finish">Done for tonight</button><button class="line2" id="wind"></button><button class="link" id="pass">Skip once today</button></footer>`;
   const $ = q => root.querySelector(q), figure = $('.figure'), inputs = [...root.querySelectorAll('input')];
-  let kind = 'breathe', on = false, t = 0, last = 0, over = false, awake = null;
+  let kind = st.calm, on = false, t = 0, last = 0, over = false, awake = null;
   const written = () => inputs.map(i => i.value.trim()).filter(Boolean);
   function show() {
     for (const b of $('#kinds').children) { b.setAttribute('aria-pressed', b.dataset.kind === kind); b.disabled = on && b.dataset.kind !== kind; }
@@ -88,7 +94,7 @@ export function evening({ st, send, mins, win, skip }) {
     text($('#caption'), kind === 'stretch' ? MOVES[third(t)][0] : '');
     const left = Math.ceil(LENGTH - t); if (on) text($('h1'), `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
   }
-  async function reward() { over = true; on = false; awake?.release().catch(() => {}); awake = null; await win(await send('calm')); over = false; t = 0; inputs.forEach(i => { i.value = ''; }); show(); }
+  async function reward() { over = true; on = false; awake?.release().catch(() => {}); awake = null; const now = await send('calm'); await win(now); kind = now?.calm ?? kind; over = false; t = 0; inputs.forEach(i => { i.value = ''; }); show(); }
   function frame(now) {
     // Frames stop while the tab is hidden, and a long gap counts as a pause.
     const step = Math.min(.25, Math.max(0, (now - last) / 1000)); last = now;
@@ -107,6 +113,6 @@ export function evening({ st, send, mins, win, skip }) {
   };
   $('#finish').onclick = () => send('finish');
   $('#pass').onclick = skip;
-  show(); requestAnimationFrame(now => { last = now; frame(now); });
+  clock(); show(); requestAnimationFrame(now => { last = now; frame(now); });
   return () => on || over || written().length > 0; // busy: bedtime waits for this
 }

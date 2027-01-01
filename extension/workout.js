@@ -28,7 +28,7 @@ function confetti() {
 }
 async function win(now) {
   st = now ?? st;
-  $('more').textContent = st.phase === 'bed' ? 'Now it’s bedtime' : due ? `${mins(st.minutes).replace(' ', ' more ')}` : `You have ${mins(Math.floor(st.left))}`;
+  $('more').textContent = st.phase === 'bed' ? 'Now get ready for bed' : due ? `${mins(st.minutes).replace(' ', ' more ')}` : `You have ${mins(Math.floor(st.left))}`;
   if (!night) { confetti(); document.dispatchEvent(new Event('won')); }
   $('win').hidden = false; await wait(3400);
   if (st.phase === 'bed') location.reload(); else if (!embedded) send('back');

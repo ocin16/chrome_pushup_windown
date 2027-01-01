@@ -136,3 +136,13 @@ test('exercises that are off are left out, and at least one stays on', () => {
   assert.deepEqual(k.clean({ off: Object.keys(k.KINDS) }).off, []); assert.deepEqual(k.clean({ off: '<img>' }).off, []); assert.deepEqual(k.clean().off, []);
   assert.equal(k.clean({ reps: { plank: 999 } }).reps.plank, 300);
 });
+test('minutes until bed at 22:30, also after midnight', () => {
+  assert.equal(k.toBed(at(21)), 90); assert.equal(k.toBed(at(22, 29)), 1); assert.equal(k.toBed(at(22, 30)), 0); assert.ok(k.toBed(at(1, 0, 31)) < 0);
+});
+test('the wind-downs take turns, also from one evening to the next; a skip does not move them', () => {
+  const b = k.newBank(), due = t => { see(b, t); b.balance = 0; b.locked = true; return k.status(b, set, t).calm; }, seen = [];
+  for (let i = 0; i < 4; i++) { seen.push(due(at(21, i))); k.calm(b, set, at(21, i)); }
+  assert.deepEqual(seen, ['breathe', 'stretch', 'list', 'breathe']);
+  assert.equal(due(at(21, 10)), 'stretch'); k.skip(b, set, at(21, 10)); assert.equal(due(at(21, 20)), 'stretch');
+  assert.equal(due(at(21, 0, 31)), 'stretch');
+});

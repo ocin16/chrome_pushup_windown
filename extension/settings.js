@@ -105,7 +105,7 @@ async function refresh() {
   const st = await send('status'), m = Math.ceil(st.left), night = st.phase !== 'day';
   $('fields').disabled = st.due || night; $('frozen').hidden = !st.due && !night;
   $('frozen').textContent = night ? 'Settings open again at 05:00.' : 'Settings open again when you have done your set.';
-  $('left').textContent = st.due ? { day: 'Time to move', evening: 'Time to wind down', bed: 'It’s bedtime' }[st.phase] : `${m} minute${m === 1 ? '' : 's'} left to watch`;
+  $('left').textContent = st.due ? { day: 'Time to move', evening: 'Time to wind down', bed: 'Closed for tonight' }[st.phase] : `${m} minute${m === 1 ? '' : 's'} left to watch`;
   $('earn').hidden = night;
   $('off-text').textContent = st.off ? 'Evening mode is off tonight' : 'Need a late evening?';
   $('off').textContent = st.off ? 'Turn it on again' : 'Not tonight'; $('off').parentElement.hidden = !st.early && !st.off; $('off').hidden = !st.early;
